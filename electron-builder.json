@@ -10,6 +10,11 @@
     "category": "Development",
     "maintainer": "Ogmo Editor Community <n/a>"
   },
+  "deb": {
+    "fpm": [
+      "--directories=/opt/ogmo-editor"
+    ]
+  },
   "fileAssociations": {
     "ext": "ogmo",
     "name": "OGMO Project",
