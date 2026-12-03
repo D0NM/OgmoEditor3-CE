@@ -3,6 +3,13 @@
   "directories": {
     "app": "bin"  
   },
+  "linux": {
+    "target": [
+      "deb"
+    ],
+    "category": "Development",
+    "maintainer": "Ogmo Editor Community <n/a>"
+  },
   "fileAssociations": {
     "ext": "ogmo",
     "name": "OGMO Project",

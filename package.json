@@ -5,6 +5,10 @@
     "description": "A general-case level editor for indie game developers!",
     "repository": "https://github.com/TheSpydog/OgmoEditor3-CE",
     "license": "MIT",
+    "author": {
+        "name": "Ogmo Editor Community",
+        "email": "n/a"
+    },
     "private": true,
     "main": "./app.js",
     "scripts": {
