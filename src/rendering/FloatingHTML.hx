@@ -160,6 +160,9 @@ class FloatingHTMLPropertyDisplay extends FloatingHTML
         var htmlString = ""; // In JS fastest string concat is simply +=
         for (val in entity.values)
         {
+            if (val.template.display == ValueDisplayType.Hidden)
+                continue;
+
             if (val.template.display == ValueDisplayType.ValueOnly)
             {
                 if (val.template.definition.type == BoolValueTemplate)
