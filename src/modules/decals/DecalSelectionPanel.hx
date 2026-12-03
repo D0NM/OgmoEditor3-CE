@@ -42,6 +42,26 @@ class DecalSelectionPanel extends SidePanel
 		refresh();
 	}
 
+	function _getSelectionIndexHtml() {
+		if (this.layerEditor.selected.length != 1) {
+			return '';
+		}
+
+		final selectedDecal = this.layerEditor.selected[0];
+		final decals = this.layerEditor.layer.decals;
+
+		var index = -1;
+		for (i in 0...decals.length) {
+			final decal = decals[i];
+			if (decal == selectedDecal) {
+				index = i;
+				break;
+			}
+		}
+
+		return '<div class="selected_decal_index">Index ${index}</div>';
+	}
+
 	override public function refresh()
 	{
 		var sel = layerEditor.selected;
@@ -73,7 +93,7 @@ class DecalSelectionPanel extends SidePanel
 				if (arr.length > 1) label = '${arr.length}x ${d.path}';
 
 				var item = new ItemListItem(label);
-				if (d.texture != null) item.setImageIcon(d.texture.image.src);
+				if (d.texture != null) item.setImageIcon(d.texture.getTexture().image.src);
 				decalList.add(item);
 
 				item.onclick = function (_)
@@ -121,9 +141,11 @@ class DecalSelectionPanel extends SidePanel
 						EDITOR.dirty();
 					}
 				});
-				Fields.createSettingsBlock(properties, decalPos, SettingsBlock.Full, "Position", SettingsBlock.OverTitle);
+				Fields.createSettingsBlock(properties, decalPos, SettingsBlock.Full, "Position" + this._getSelectionIndexHtml(), SettingsBlock.OverTitle);
 
-				if ((cast layerEditor.template : DecalLayerTemplate).rotatable)
+				final decalLayerTemplate = layerEditor.template;
+
+				if (decalLayerTemplate.rotatable)
 				{
 					var decalRot = Fields.createField("Rotation", Std.string(Calc.roundTo(decal.rotation * Calc.RTD, 3)));
 					decalRot.on('change keydown paste input', function(e) {
@@ -170,7 +192,7 @@ class DecalSelectionPanel extends SidePanel
 				});
 				Fields.createSettingsBlock(properties, decalOrigin, SettingsBlock.Full, "Origin", SettingsBlock.OverTitle);
 
-				if ((cast layerEditor.template : DecalLayerTemplate).scaleable)
+				if (decalLayerTemplate.scaleable)
 				{
 					var decalScale = Fields.createVector(decal.scale);
 					decalScale.find(".vecX").on('change keydown paste input', function(e) {
@@ -199,6 +221,7 @@ class DecalSelectionPanel extends SidePanel
 					});
 					Fields.createSettingsBlock(properties, decalScale, SettingsBlock.Full, "Scale", SettingsBlock.OverTitle);
 				}
+				decalLayerTemplate.tintable.createObjectField(properties, sel);
 			}
 		}
 
@@ -209,7 +232,7 @@ class DecalSelectionPanel extends SidePanel
 			if (sel.length > 0)
 			{
 				// loop through all the decal values
-				for (valueTemplate in (cast layerEditor.template : DecalLayerTemplate).values)
+				for (valueTemplate in layerEditor.template.values)
 				{
 					var values:Array<Value> = [];
 					for (decal in sel)

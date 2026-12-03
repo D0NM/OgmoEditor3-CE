@@ -1,5 +1,7 @@
 package util;
 
+import features.EyeDropper;
+import features.HubolColorPicker;
 import js.node.Path;
 import io.FileSystem;
 import io.Imports;
@@ -18,6 +20,8 @@ enum SettingsBlock
 	
 	InlineTitle;
 	OverTitle;
+
+	Initial;
 }
 
 typedef FieldAttributes = {
@@ -36,11 +40,7 @@ class Fields
 			element.val(label);
 		}
 
-		element.on("keyup", function(e)
-		{
-			if (e.keyCode == Keys.Enter)
-				element.blur();
-		});
+		Fields._blurOnEnter(element);
 		element.on("focus", function(e)
 		{
 			if (element.hasClass("default-value"))
@@ -61,6 +61,14 @@ class Fields
 		if (value != null && value.length > 0) Fields.setField(element, value);
 		if (into != null) into.append(element);
 		return element;
+	}
+
+	static function _blurOnEnter(element: JQuery) {
+		element.on("keyup", function(e)
+			{
+				if (e.keyCode == Keys.Enter)
+					element.blur();
+			});
 	}
 
 	public static function setField(element:JQuery, val:String):JQuery
@@ -216,6 +224,132 @@ class Fields
 	public static function getColor(element:JQuery)
 	{
 		return Color.fromHex(element.attr("data-hex"), Imports.float(element.attr("data-alpha"), 1));
+	}
+
+	static function isHexCharacter(character:String) {
+		var code = character.toLowerCase().charCodeAt(0);
+		return (code >= 48 && code <= 57) || (code >= 97 && code <= 102);
+	}
+
+	static function isValidHexCode(value:String) {
+		if (value.length != 7 || value.charAt(0) != '#')
+			return false;
+
+		for (i in 1...7) {
+			if (!isHexCharacter(value.charAt(i)))
+				return false;
+		}
+
+		return true;
+	}
+
+	public static function createRgb(color:Color, ?into:JQuery, ?onChangeStart:Void->Void, ?onChange:Color->Void, ?onChangeCommit:Color->Void):JQuery
+	{
+		final element = new JQuery('<div class="color-box-v2">');
+
+		if (color.a != 1)
+			trace('Warning: createRgb got alpha != 1: ${color.a}');
+
+		final previewPickerEl = new JQuery('<div class="color-input">');
+		final eyedropperEl = new JQuery('<div class="eyedropper icon icon-eyedropper">');
+		final textInputEl = new JQuery('<input type="text" maxlength="7">');
+
+		textInputEl.on("keydown", function(ev) {
+			if (ev.key.length > 1 || ev.ctrlKey)
+				return;
+			var character = ev.key.charAt(0);
+			if (isHexCharacter(character) || (ev.target.value == "" && character == '#'))
+				return;
+			ev.preventDefault();
+		});
+
+		Fields._blurOnEnter(textInputEl);
+
+		function validate(value:String) {
+			var valid = isValidHexCode(value);
+			element.toggleClass('invalid', !valid);
+			if (valid)
+				element.attr("data-hex", value);
+			return valid;
+		}
+
+		element.append(previewPickerEl).append(eyedropperEl).append(textInputEl);
+
+		function renderValue(value:String) {
+			previewPickerEl.css("background-color", value);
+			textInputEl.val(value);
+		}
+
+		var canFireOnChangeStart = true;
+
+		function _onChange(value:String) {
+			trace("_onChange " + value);
+			renderValue(value);
+			if (!validate(value))
+				return;
+
+			if (canFireOnChangeStart) {
+				if (onChangeStart != null)
+					onChangeStart();
+				canFireOnChangeStart = false;
+			}
+			if (onChange != null)
+				onChange(Color.fromHex(value, 1));
+		}
+
+		function _onChangeCommit(value:String) {
+			trace("_onChangeCommit " + value);
+
+			renderValue(value);
+			if (!validate(value))
+				return;
+
+			if (canFireOnChangeStart && onChangeStart != null)
+				onChangeStart();
+			canFireOnChangeStart = true;
+			if (onChangeCommit != null)
+				onChangeCommit(Color.fromHex(value, 1));
+		}
+
+		textInputEl.on("input", function (ev) {
+			final value = ev.target.value;
+			_onChange(value);
+		});
+
+		textInputEl.on("change", function (ev) {
+			final value = ev.target.value;
+			_onChangeCommit(value);
+		});
+
+		previewPickerEl.on("mousedown", function() {
+			HubolColorPicker.singleton.open(previewPickerEl.get(0), textInputEl.val(), (color) -> _onChange(color.hexString), (color) -> _onChangeCommit(color.hexString));
+		});
+		
+		eyedropperEl.on("mousedown", function() {
+			EyeDropper.open((result) -> _onChangeCommit(result.sRGBHex));
+		});
+
+		var initialValue = color.toHex();
+		renderValue(initialValue);
+		validate(initialValue);
+
+		element.on('setColor', function(ev, value) {
+			renderValue(value);
+		});
+
+		if (into != null) into.append(element);
+		return element;
+	}
+
+	public static function setRgb(element:JQuery, color:Color)
+	{
+		element.attr("data-hex", color.toHex());
+		element.trigger('setColor', [ color.toHex() ]);
+	}
+
+	public static function getRgb(element:JQuery)
+	{
+		return Color.fromHex(element.attr("data-hex"), 1);
 	}
 
 	public static function createSettingsBlock(into:JQuery, element:JQuery, ?size:SettingsBlock, ?label:String, ?labelType:SettingsBlock):JQuery

@@ -1,11 +1,11 @@
 package modules.decals.tools;
 
+import js.lib.Set;
+import features.DecalGroups;
 import modules.entities.tools.EntitySelectTool.SelectModes;
 
 class DecalSelectTool extends DecalTool
 {
-	public static var inClipboard:Array<Decal> = [];
-
 	public var mode:SelectModes = None;
 	public var decals:Array<Decal>;
 	public var selecting:Bool = false;
@@ -38,97 +38,25 @@ class DecalSelectTool extends DecalTool
 				layerEditor.selectedChanged = true;
 				EDITOR.dirty();
 			}
-			else if (key == Keys.C)
-			{
-				DecalSelectTool.inClipboard = [];
-				for (decal in layerEditor.selected)
-					DecalSelectTool.inClipboard.push(decal);
-			}
-			if (key == Keys.X)
-			{
-				DecalSelectTool.inClipboard = [];
-				for (decal in layerEditor.selected)
-					DecalSelectTool.inClipboard.push(decal);
-
-				EDITOR.level.store("cut decals");
-				while (layerEditor.selected.length > 0)
-					layerEditor.remove(layerEditor.selected[0]);
-				layerEditor.selectedChanged = true;
-				EDITOR.dirty();
-			}
-			else if (key == Keys.V && DecalSelectTool.inClipboard.length > 0)
-			{
-				EDITOR.level.store("pasted decals");
-
-				layerEditor.selected = [];
-				for (decal in DecalSelectTool.inClipboard)
-				{
-					var clone = new Decal(decal.position.clone(), decal.path, decal.texture, decal.origin.clone(), decal.scale.clone(), decal.rotation);
-					(cast layerEditor.layer:DecalLayer).decals.push(clone);
-					layerEditor.selected.push(clone);
-				}
-
-				layerEditor.selectedChanged = true;
-				EDITOR.dirty();
-			}
-			else if (key == Keys.D && layerEditor.selected.length > 0)
-			{
-				EDITOR.level.store("duplicated decals");
-
-				var newSelection:Array<Decal> = [];
-				for (decal in layerEditor.selected)
-				{
-					var clone = new Decal(decal.position.clone().add(new Vector(32, 32)), decal.path, decal.texture, decal.origin.clone(), decal.scale.clone(), decal.rotation);
-					(cast layerEditor.layer:DecalLayer).decals.push(clone);
-					newSelection.push(clone);
-				}
-
-				layerEditor.selected = newSelection;
-				layerEditor.selectedChanged = true;
-				EDITOR.dirty();
-			}
-		}
-		else if (key == Keys.H)
-		{
-			if ((cast layerEditor.template : DecalLayerTemplate).scaleable)
-			{
-				EDITOR.level.store("flip decal h");
-				for (decal in layerEditor.selected)
-					decal.scale.x = -decal.scale.x;
-				layerEditor.selectedChanged = true;
-				EDITOR.dirty();
-			}
-		}
-		else if (key == Keys.V)
-		{
-			if ((cast layerEditor.template : DecalLayerTemplate).scaleable)
-			{
-				EDITOR.level.store("flip decal v");
-				for (decal in layerEditor.selected)
-					decal.scale.y = -decal.scale.y;
-				layerEditor.selectedChanged = true;
-				EDITOR.dirty();
-			}
-		}
-		else if (key == Keys.Delete || key == Keys.Backspace)
-		{
-			EDITOR.level.store("delete decals");
-			while (layerEditor.selected.length > 0)
-				layerEditor.remove(layerEditor.selected[0]);
-			layerEditor.selectedChanged = true;
-			EDITOR.dirty();
 		}
 		else if (key == Keys.B)
 		{
 			EDITOR.level.store("move decal back");
 			for (decal in layerEditor.selected) OGMO.shift ? moveDecalToBack(decal) : moveDecalBack(decal);
+			DecalGroups.ensureConsecutiveGroups(layer.decals);
+			layerEditor.selectedChanged = true;
 			EDITOR.dirty();
 		}
 		else if (key == Keys.F)
 		{
 			EDITOR.level.store("move decal forward");
 			for (decal in layerEditor.selected) OGMO.shift ? moveDecalToFront(decal) : moveDecalForward(decal);
+			DecalGroups.ensureConsecutiveGroups(layer.decals);
+			layerEditor.selectedChanged = true;
 			EDITOR.dirty();
+		}
+		else if (OGMO.shift && key == Keys.G) {
+			DecalGroups.groupOrUngroupDecals(layerEditor.selected, layer.decals);
 		}
 	}
 

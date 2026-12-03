@@ -1,5 +1,7 @@
 package modules.entities;
 
+import features.Tintable.TintableObjectField;
+import features.Tintable.ITintable;
 import util.Fields;
 import util.ItemList;
 import level.data.Value;
@@ -48,7 +50,7 @@ class EntitySelectionPanel extends SidePanel
 
 	override public function refresh()
 	{
-		var ent_layer:EntityLayer = cast layerEditor.layer;
+		var ent_layer = layerEditor.layer;
 		var sel = ent_layer.entities.getGroup(layerEditor.selection);
 
 		// list of entities
@@ -154,6 +156,7 @@ class EntitySelectionPanel extends SidePanel
 				var showHeight = true;
 				var showFlipX = true;
 				var showFlipY = true;
+				var tintables: Array<ITintable> = [];
 				for (entity in sel)
 				{
 					if (showRot && !entity.template.rotatable) showRot = false;
@@ -161,6 +164,7 @@ class EntitySelectionPanel extends SidePanel
 					if (showHeight && !entity.template.resizeableY) showHeight = false;
 					if (showFlipX && !entity.template.canFlipX) showFlipX = false;
 					if (showFlipY && !entity.template.canFlipY) showFlipY = false;
+					if (entity.template.tintable.enabled) tintables.push(entity);
 				}
 
 				if (showRot)
@@ -231,41 +235,19 @@ class EntitySelectionPanel extends SidePanel
 				if (showFlipX)
 				{
 					var entityFlipX = Fields.createCheckbox(entity.flippedX,"Flipped X");
-					entityFlipX.on("click", function(e) {
-							var flipped = !sel[0].flippedX;
-							EDITOR.level.store("Changed Entity Flipped X to '" + (flipped ? "True'" : "False'"));
-
-							sel[0].flippedX = flipped;
-
-							for (i in 1...sel.length) {
-								var entity = sel[i];
-								if (entity.template.canFlipX) entity.flippedX = flipped;
-							}
-
-							EDITOR.level.unsavedChanges = true;
-							EDITOR.dirty();
-					});
+					entityFlipX.on("click", layerEditor.keyboardOperations.flipSelectionX);
 					Fields.createSettingsBlock(properties, entityFlipX, SettingsBlock.Full, "Flipped X", SettingsBlock.OverTitle);
 				}
 
 				if (showFlipY)
 				{
 					var entityFlipY = Fields.createCheckbox(entity.flippedY,"Flipped Y");
-					entityFlipY.on("click", function(e) {
-							var flipped = !sel[0].flippedY;
-							EDITOR.level.store("Changed Entity Flipped Y to '" + (flipped ? "True'" : "False'"));
-
-							sel[0].flippedY = flipped;
-
-							for (i in 1...sel.length) {
-								var entity = sel[i];
-								if (entity.template.canFlipY) entity.flippedY = flipped;
-							}
-
-							EDITOR.level.unsavedChanges = true;
-							EDITOR.dirty();
-					});
+					entityFlipY.on("click", layerEditor.keyboardOperations.flipSelectionY);
 					Fields.createSettingsBlock(properties, entityFlipY, SettingsBlock.Full, "Flipped Y", SettingsBlock.OverTitle);
+				}
+
+				if (tintables.length > 0) {
+					new TintableObjectField(properties, tintables);
 				}
 			}
 		}

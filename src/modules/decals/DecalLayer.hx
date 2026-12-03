@@ -1,10 +1,14 @@
 package modules.decals;
 
+import level.data.GLayer;
+import features.TextureRef;
+import features.EntityLikeUtils;
+import util.Matrix;
 import rendering.Texture;
 import js.node.Path;
 import level.data.Layer;
 
-class DecalLayer extends Layer
+class DecalLayer extends GLayer<DecalLayerTemplate>
 {
 	public var decals:Array<Decal> = [];
 
@@ -13,8 +17,8 @@ class DecalLayer extends Layer
 		var data = super.save();
 		data._contents = "decals";
 		data.decals = [];
-		for (decal in decals) data.decals.push(decal.save((cast template : DecalLayerTemplate).scaleable, (cast template : DecalLayerTemplate).rotatable));
-		data.folder = (cast template : DecalLayerTemplate).folder;
+		for (decal in decals) data.decals.push(decal.save(template));
+		data.folder = template.folder;
 
 		return data;
 	}
@@ -30,22 +34,17 @@ class DecalLayer extends Layer
 			
 			var position = Imports.vector(decal, "x", "y");
 			var path = haxe.io.Path.normalize(decal.texture);
-			var relative = Path.join((cast template : DecalLayerTemplate).folder, path);
 			var texture:Texture = null;
 			var origin = Imports.vector(decal, "originX", "originY", new Vector(0.5, 0.5));
 			var scale = Imports.vector(decal, "scaleX", "scaleY", new Vector(1, 1));
 			var rotation = Imports.float(decal.rotation, 0);
+			var tint = this.template.tintable.loadObjectTint(decal);
 
-			var values = Imports.values(decal, (cast template:DecalLayerTemplate).values);
+			var values = Imports.values(decal, this.template.values);
 
-			for (tex in (cast template : DecalLayerTemplate).textures)
-				if (tex.path == relative)
-				{
-					texture	= tex;
-					break;
-				}
+			var groupName = Imports.string(decal.groupName, null);
 
-			this.decals.push(new Decal(position, path, texture, origin, scale, rotation, values));
+			this.decals.push(new Decal(position, path, new TextureRef(template.textureRepository, path), origin, scale, rotation, tint, values, groupName));
 		}
 	}
 
@@ -55,8 +54,7 @@ class DecalLayer extends Layer
 		while (i >= 0)
 		{
 			var decal = decals[i];
-			if (pos.x > decal.position.x - decal.width * decal.origin.x && pos.y > decal.position.y - decal.height * decal.origin.y &&
-				pos.x < decal.position.x + decal.width * (1-decal.origin.x) && pos.y < decal.position.y + decal.height * (1-decal.origin.y))
+			if (EntityLikeUtils.containsPoint(EntityLikeMatrix.fromDecal(decal), pos))
 				return [decal];
 			i--;
 		}
@@ -70,8 +68,7 @@ class DecalLayer extends Layer
 		while (i >= 0)
 		{
 			var decal = decals[i];
-			if (pos.x > decal.position.x - decal.width * decal.origin.x && pos.y > decal.position.y - decal.height * decal.origin.y &&
-				pos.x < decal.position.x + decal.width * (1-decal.origin.x) && pos.y < decal.position.y + decal.height * (1-decal.origin.y))
+			if (EntityLikeUtils.containsPoint(EntityLikeMatrix.fromDecal(decal), pos))
 				list.push(decal);
 			i--;
 		}
@@ -85,8 +82,7 @@ class DecalLayer extends Layer
 		while (i >= 0)
 		{
 			var decal = decals[i];
-			if (rect.right > decal.position.x - decal.width * decal.origin.x && rect.bottom > decal.position.y - decal.height * decal.origin.y &&
-				rect.left < decal.position.x + decal.width * (1-decal.origin.x) && rect.top < decal.position.y + decal.height * (1-decal.origin.y))
+			if (EntityLikeUtils.overlapsRectangle(EntityLikeMatrix.fromDecal(decal), rect))
 				list.push(decal);
 			i--;
 		}
@@ -96,7 +92,7 @@ class DecalLayer extends Layer
 	override function clone():DecalLayer
 	{
 		var layer = new DecalLayer(level, id);
-		for (decal in decals) layer.decals.push(decal.clone());
+		for (decal in decals) layer.decals.push(decal.clone(true));
 		return layer;
 	}
 

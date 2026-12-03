@@ -1,5 +1,7 @@
 package modules.entities;
 
+import features.Promises;
+import features.Tintable.TintableTemplateField;
 import util.RightClickMenu;
 import project.editor.ProjectEditorPanel;
 import util.ItemList;
@@ -42,12 +44,15 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 	public var entityResizeableY:JQuery;
 	public var entityFlipX:JQuery;
 	public var entityFlipY:JQuery;
+	public var entityFlipOnlyScales:JQuery;
 	public var entityRotateable:JQuery;
 	public var entityRotationDegrees:JQuery;
 	public var entityHasNodes:JQuery;
+	public var entityHasUid:JQuery;
 	public var entityNodeDisplay:JQuery;
 	public var entityNodeLimit:JQuery;
 	public var entityNodeGhost:JQuery;
+	public var entityTintableTemplateField:TintableTemplateField;
 
 	// Entity Value Template Mananger
 	public var entityValueManager:ValueTemplateManager;
@@ -433,6 +438,11 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 					refreshList();
 				});
 				Fields.createSettingsBlock(inspector, entityTags, SettingsBlock.Full, "Tags", SettingsBlock.InlineTitle);
+
+				// Unique ID
+				entityHasUid = Fields.createCheckbox(entity.hasUid, "Unique ID");
+				Fields.createSettingsBlock(inspector, entityHasUid, SettingsBlock.Fourth);
+
 				Fields.createLineBreak(inspector);
 			}
 
@@ -458,6 +468,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 				// resizeable y
 				entityResizeableY = Fields.createCheckbox(entity.resizeableY, "Resizable Y");
 				Fields.createSettingsBlock(inspector, entityResizeableY, SettingsBlock.Fourth);
+				Fields.createLineBreak(inspector);
 
 				// flip x
 				entityFlipX = Fields.createCheckbox(entity.canFlipX, "Flipable X");
@@ -466,6 +477,10 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 				// flip y
 				entityFlipY = Fields.createCheckbox(entity.canFlipY, "Flipable Y");
 				Fields.createSettingsBlock(inspector, entityFlipY, SettingsBlock.Fourth);
+
+				// flip only scales
+				entityFlipOnlyScales = Fields.createCheckbox(entity.flipOnlyScales, "Flip only scales");
+				Fields.createSettingsBlock(inspector, entityFlipOnlyScales, SettingsBlock.Fourth);
 				Fields.createLineBreak(inspector);
 
 				// rotatable
@@ -517,6 +532,9 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 					if (FileSystem.exists(path))
 					{
 						entity.setTexture(path, OGMO.project);
+						Promises.wait(() -> entity.texture.width > 0).then((bool) -> {
+							Fields.setVector(entitySize, new Vector(entity.texture.width, entity.texture.height));
+						});
 
 						texturePreview.empty();
 						var img = new JQuery('<img src="${entity.texture.image.src}"/>');
@@ -525,7 +543,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 					}
 				 }), SettingsBlock.Fourth);
 
-				var iconleft = new JQuery('<div style="float: left; box-sizing: border-box; padding: 16px;">');
+				var iconleft = new JQuery('<div style="float: left;">');
 				var iconright = new JQuery('<div style="width: 50%; float: left;">');
 				inspector.append(iconleft);
 				inspector.append(iconright);
@@ -556,6 +574,11 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 				entityTileY = Fields.createCheckbox(entity.tileY, "Tile on Y");
 				Fields.createSettingsBlock(iconright, entityTileY, SettingsBlock.Half);
 
+				Fields.createLineBreak(inspector);
+			}
+
+			{
+				entityTintableTemplateField = entity.tintable.createTemplateField(inspector);
 				Fields.createLineBreak(inspector);
 			}
 
@@ -616,14 +639,18 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 		entity.resizeableY = Fields.getCheckbox(entityResizeableY);
 		entity.canFlipX = Fields.getCheckbox(entityFlipX);
 		entity.canFlipY = Fields.getCheckbox(entityFlipY);
+		entity.flipOnlyScales = Fields.getCheckbox(entityFlipOnlyScales);
 		entity.rotatable = Fields.getCheckbox(entityRotateable);
 		entity.rotationDegrees = Imports.integer(Fields.getField(entityRotationDegrees), 16);
+		entityTintableTemplateField.save();
 
 		// icon stuff
 		entity.color = Fields.getColor(entityColor);
 		entity.tileX = Fields.getCheckbox(entityTileX);
 		entity.tileY = Fields.getCheckbox(entityTileY);
 		entity.tileSize = Fields.getVector(entityTileSize);
+
+		entity.hasUid = Fields.getCheckbox(entityHasUid);
 
 		// nodes
 		entity.hasNodes = Fields.getCheckbox(entityHasNodes);

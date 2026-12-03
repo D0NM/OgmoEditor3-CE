@@ -203,6 +203,10 @@
 
 // RIGHT PANEL (palette & selection)
 
+@mixin outline($color: #000) {
+    filter: drop-shadow(0px 1px 0px $color) drop-shadow(0px -1px 0px $color) drop-shadow(1px 0px 0px $color) drop-shadow(-1px 0px 0px $color);
+}
+
 .editor_palette
 {
     width: 100%;
@@ -289,6 +293,8 @@
         }
     }
 
+    position: relative;
+
 	& .decalPalette
 	{
 		width: 100%;
@@ -319,10 +325,8 @@
 			display: block;
 			float: left;
 			margin: 2px;
-			background: url("../img/transparent.png");
+            @include outline(#808080);
 			opacity: 0.60;
-			transition: opacity 0.25s;
-			border: 2px solid #fff;
 			box-sizing: border-box;
 			cursor: pointer;
 
@@ -338,9 +342,38 @@
 				-webkit-image-rendering: pixelated;
 			}
 
-			&:hover { opacity: 1; }
+			&:hover { opacity: 1; @include outline; }
 			&.selected { opacity: 1; border: 2px solid #00ff00; }
 		}
+
+        &:hover shortcuts {
+            display: flex;
+        }
+
+        shortcuts {
+            display: none;
+            pointer-events: none;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+
+            width: 100%;
+
+            font-size: 10px;
+
+            background-color: #80808080;
+
+            align-items: center;
+            flex-direction: column;
+
+            shortcut {
+                display: block;
+
+                key {
+                    font-weight: 600;
+                }
+            }
+        }
 	}
 
 }
@@ -522,11 +555,10 @@
 
     &-action
     {
-        left: 50%;
-        transform: translateX(-50%);
         padding-left: 8px;
         padding-right: 16px;
-        height: 48px;
+        min-height: 48px;
+        height: unset;
         top: -30px;
         opacity: 0;
         pointer-events: none;
@@ -560,7 +592,7 @@
             padding-right: 8px;
         }
 
-        & .icon-undo::after
+        & .icon-undo::after, & .icon-warning::after
         {
             background-color: red;
         }
@@ -568,6 +600,11 @@
         & .icon-redo::after
         {
             background-color: #4B898E;
+        }
+
+        & .icon-external-provider::after
+        {
+            background-color: rgb(117, 93, 252);
         }
     }
 }
@@ -839,5 +876,76 @@
 
         &:first-child { border-left: 0; }
         &:last-child { border-right: 0; }
+    }
+}
+
+.decal_groups_list {
+    position: absolute;
+    z-index: 1000;
+    top: 64px;
+
+    background-color: white;
+
+    font-family: monospace;
+
+    padding: 0.5em 0;
+
+    border-radius: 0 4px 4px 0;
+
+    > div {
+        text-align: center;
+        font-weight: bold;
+    }
+
+    > ul {
+        padding: 0;
+        margin: 0;
+    }
+
+    li {
+        color: #404040;
+        cursor: pointer;
+        padding: 0.4em 0.5em 0;
+        list-style-type: none;
+    }
+
+    li:hover {
+        background-color: #c0c0c0;
+        color: black;
+        font-weight: bold;
+    }
+
+    count {
+        letter-spacing: -1px;
+        word-spacing: -2px;
+        font-size: 0.85em;
+        margin-left: 0.5em;
+    }
+
+    li::after {
+        content: '';
+        visibility: hidden;
+        display: inline-block;
+        position: relative;
+        top: 1px;
+        margin-left: 4px;
+        width: 6px;
+        height: 6px;
+        border: dotted 1px black;
+    }
+
+    li[data-all_members_selected]::after {
+        visibility: initial;
+        border-style: solid;
+    }
+
+    li[data-selected]::after {
+        visibility: initial;
+    }
+
+    li[data-topmost_selected]::after {
+        visibility: initial;
+        background-color: black;
+        border-color: white;
     }
 }

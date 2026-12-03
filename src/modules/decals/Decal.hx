@@ -1,54 +1,71 @@
 package modules.decals;
 
+import features.TextureRef;
+import features.EntityLikeUtils;
+import features.Tintable.ITintable;
 import level.data.Value;
-import rendering.Texture;
 
-class Decal
+class Decal implements ITintable
 {
+	private static var _nextId = 0;
+
+	public var internalId = Decal._nextId++;
+
 	public var position:Vector;
 	public var scale:Vector;
 	public var origin:Vector;
 	public var rotation:Float;
-	public var texture:Texture;
+	public var tint:Color;
+	public var texture:TextureRef;
 	public var path:String;
 	public var width(get, never):Int;
 	public var height(get, never):Int;
 	public var values:Array<Value>;
+	public var groupName:String;
 
-	public function new(position:Vector, path:String, texture:Texture, ?origin:Vector, ?scale:Vector, ?rotation:Float, ?values:Array<Value>)
+	public function new(position:Vector, path:String, texture:TextureRef, ?origin:Vector, ?scale:Vector, ?rotation:Float, ?tint:Color, ?values:Array<Value>, ?groupName:String)
 	{
 		this.position = position.clone();
 		this.texture = texture;
 		this.path = path;
 		this.scale = scale == null ? new Vector(1, 1) : scale.clone();
 		this.rotation = rotation == null ? 0 : OGMO.project.anglesRadians ? rotation : rotation * Calc.DTR;
+		this.tint = tint;
 		this.values = values == null ? [] : values;
 		this.origin = origin == null ? new Vector(0.5, 0.5) : origin.clone();
+		this.groupName = groupName;
 	}
 
-	public function save(scaleable:Bool, rotatable:Bool):Dynamic
+	public function save(template: DecalLayerTemplate):Dynamic
 	{
 		var data:Dynamic = {};
 		data._name = "decal";
 		data.x = position.x;
 		data.y = position.y;
-		if (scaleable)
+		if (template.scaleable)
 		{
 			data.scaleX = scale.x;
 			data.scaleY = scale.y;
 		}
-		if (rotatable) data.rotation = OGMO.project.anglesRadians ? rotation : rotation * Calc.RTD;
+		if (template.rotatable) data.rotation = OGMO.project.anglesRadians ? rotation : rotation * Calc.RTD;
+		template.tintable.saveObjectTint(this, data);
 		data.texture = FileSystem.normalize(path);
 		data.originX = origin.x;
 		data.originY = origin.y;
 		Export.values(data, values);
+		data.groupName = this.groupName;
 
 		return data;
 	}
 
-	public function clone():Decal
+	public function clone(?inheritInternalId = false):Decal
 	{
-		return new Decal(position, path, texture, origin, scale, rotation, values);
+		final decal = new Decal(position, path, texture, origin, scale, 0, tint == null ? null : tint.clone(), [for (value in values) value.clone()], this.groupName);
+		decal.rotation = rotation;
+		if (inheritInternalId) {
+			decal.internalId = this.internalId;
+		}
+		return decal;
 	}
 
 	function get_width():Int
@@ -80,13 +97,27 @@ class Decal
 		scale.y = Calc.snap(scale.y, 1);
 	}
 
-	public function drawSelectionBox(origin:Bool)
+	public function flipX() {
+		this.scale.x = -this.scale.x;
+	}
+
+	public function flipY() {
+		this.scale.y = -this.scale.y;
+	}
+
+	public function updateTexture(textureRef:TextureRef) {
+		this.texture = textureRef;
+		this.path = textureRef.path;
+	}
+
+	public function drawSelectionBox(origin:Bool, ?color:Color)
 	{
+		color = color == null ? Color.green : color;
 		var corners = getCorners(2);
-		EDITOR.overlay.drawLine(corners[0], corners[1], Color.green);
-		EDITOR.overlay.drawLine(corners[1], corners[3], Color.green);
-		EDITOR.overlay.drawLine(corners[2], corners[3], Color.green);
-		EDITOR.overlay.drawLine(corners[2], corners[0], Color.green);
+		EDITOR.overlay.drawLine(corners[0], corners[1], color);
+		EDITOR.overlay.drawLine(corners[1], corners[3], color);
+		EDITOR.overlay.drawLine(corners[2], corners[3], color);
+		EDITOR.overlay.drawLine(corners[2], corners[0], color);
 		if (!origin) return;
 		EDITOR.overlay.drawLine(
 			Vector.midPoint(corners[0], corners[1]),
@@ -103,23 +134,7 @@ class Decal
 
 	public function getCorners(pad:Float):Array<Vector>
 	{
-		var corners:Array<Vector> = [
-			new Vector(-pad - width * origin.x * scale.x, -pad - height * origin.y * scale.y),
-			new Vector(pad + width * (1-origin.x) * scale.x, -pad - height * origin.y * scale.y),
-			new Vector(-pad - width * origin.x * scale.x, pad + height * (1-origin.y) * scale.y),
-			new Vector(pad + width * (1-origin.x) * scale.x, pad + height * (1-origin.y) * scale.y)
-		];
-
-		for (corner in corners)
-		{
-			var x = corner.x;
-			var y = corner.y;
-			corner.x = x * rotation.cos() - y * rotation.sin();
-			corner.y = x * rotation.sin() + y * rotation.cos();
-		}
-		for (corner in corners) corner.add(position);
-
-		return corners;
+		return EntityLikeUtils.getCorners(EntityLikeMatrix.fromDecal(this, pad));
 	}
 
 }

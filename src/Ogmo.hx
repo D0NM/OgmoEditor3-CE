@@ -1,10 +1,12 @@
+import features.Timelapse;
+import features.HubolColorPicker;
+import features.Tooltip;
 import js.jquery.Event;
 import js.jquery.JQuery;
 import js.Browser;
 import js.node.Path;
 import js.Node.process;
-import electron.main.BrowserWindow;
-import electron.renderer.Remote;
+import features.ElectronRemote;
 import electron.renderer.IpcRenderer;
 import project.editor.ProjectEditor;
 import project.data.Project;
@@ -30,10 +32,9 @@ class Ogmo
 	public var settings:Settings;
 	public var keyCheckMap:Array<Bool> = [];
 	public var keyPressMap:Array<Bool> = [];
-	public var app:BrowserWindow = Remote.getCurrentWindow();
 	public var mouse:Vector = new Vector(0, 0);
 	public var popupMode:Bool = false;
-	public var root:String = untyped Remote.app.getAppPath();
+	public var root:String = ElectronRemote.app.getAppPath();
 	public var execDir(get, never):String;
 
 	public var project(default, set):Project = null;
@@ -46,6 +47,8 @@ class Ogmo
 	public var shift(get, null):Bool;
 	public var alt(get, null):Bool;
 	public var inputFocused(get, null):Bool;
+
+	var tooltip: Tooltip;
 	
 	public static function main() {
 		new Ogmo();
@@ -54,10 +57,10 @@ class Ogmo
 	public function new()
 	{
 		ogmo = this;
-		dialog = js.Lib.require('electron').remote.dialog;
+		dialog = ElectronRemote.dialog;
 		settings = new Settings();
 
-		version = untyped Remote.app.getVersion();
+		version = ElectronRemote.app.getVersion();
 
 		Webpack.require('./assets/styles/core.scss');
 
@@ -69,10 +72,14 @@ class Ogmo
 		//Load settings
 		settings.load();
 
+		this.tooltip = new Tooltip();
+		HubolColorPicker.singleton.initialize();
+
 		// initialize
 		new Editor();
 		new StartPage();
 		new ProjectEditor();
+		Timelapse.singleton.initialize();
 		gotoStartPage();
 		loop();
 
@@ -149,6 +156,9 @@ class Ogmo
 	public function loop(?dt:Float):Void
 	{
 		Browser.window.requestAnimationFrame(loop);
+		this.tooltip.loop();
+		HubolColorPicker.singleton.loop();
+		Timelapse.singleton.loop();
 		
 		// Time update
 		{
@@ -190,7 +200,7 @@ class Ogmo
 			}
 		}
 
-		var w = Remote.getCurrentWindow();
+		var w = ElectronRemote.getCurrentWindow();
 		w.setTitle(str);
 		w.setDocumentEdited(edited);
 	}
@@ -256,7 +266,8 @@ class Ogmo
 				if (editor.active) editor.keyPress(key);
 				if (projectEditor.active) projectEditor.keyPress(key);
 			case Keys.Tilde:
-				app.webContents.toggleDevTools();
+				ElectronRemote.getCurrentWindow().webContents.toggleDevTools();
+				return;
 		}
 	}
 

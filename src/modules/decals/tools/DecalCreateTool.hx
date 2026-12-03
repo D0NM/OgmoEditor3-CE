@@ -18,7 +18,7 @@ class DecalCreateTool extends DecalTool
 	{
 		if (layerEditor.brush != null && created == null && !deleting && canPreview)
 		{
-			EDITOR.overlay.drawTexture(previewAt.x, previewAt.y, layerEditor.brush, layerEditor.brush.center, scale);
+			EDITOR.overlay.drawTexture(previewAt.x, previewAt.y, layerEditor.brush.getTexture(), layerEditor.brush.center, scale, null, null, null, null, null, getBrushTint());
 		}
 	}
 
@@ -33,20 +33,24 @@ class DecalCreateTool extends DecalTool
 		canPreview = false;
 	}
 
+	function getBrushTint() {
+		return layerEditor.template.tintable.getDefault();
+	}
+
 	override public function onMouseDown(pos:Vector)
 	{
 		deleting = false;
 
 		if (layerEditor.brush == null) return;
-		if (!OGMO.ctrl) layer.snapToGrid(pos, pos);
+		snap(pos);
 
 		EDITOR.level.store("create decal");
 		EDITOR.locked = true;
 		EDITOR.dirty();
 
-		var path = js.node.Path.relative((cast layerEditor.template:DecalLayerTemplate).folder, layerEditor.brush.path);
-		var values = [for (template in (cast layerEditor.template:DecalLayerTemplate).values) new Value(template)];
-		created = new Decal(pos, path, layerEditor.brush, origin, scale, 0, values);
+		var path = layerEditor.brush.path;
+		var values = [for (template in layerEditor.template.values) new Value(template)];
+		created = new Decal(pos, path, layerEditor.brush, origin, scale, 0, getBrushTint(), values);
 		layer.decals.push(created);
 
 		if (OGMO.keyCheckMap[Keys.Shift])
@@ -102,12 +106,21 @@ class DecalCreateTool extends DecalTool
 		}
 	}
 
+	function snap(pos:Vector) {
+		if (OGMO.ctrl) {
+			pos.x = Math.round(pos.x);
+			pos.y = Math.round(pos.y);
+			return;
+		}
+
+		layer.snapToGrid(pos, pos);
+	}
+
 	override public function onMouseMove(pos:Vector)
 	{
 		if (created != null)
 		{
-			if (!OGMO.ctrl)
-				layer.snapToGrid(pos, pos);
+			snap(pos);
 
 			if (!pos.equals(created.position))
 			{
@@ -125,8 +138,7 @@ class DecalCreateTool extends DecalTool
 		}
 		else if (layerEditor.brush != null && !pos.equals(previewAt))
 		{
-			if (!OGMO.ctrl)
-				layer.snapToGrid(pos, pos);
+			snap(pos);
 
 			canPreview = true;
 			previewAt = pos;
@@ -138,7 +150,7 @@ class DecalCreateTool extends DecalTool
 	{
 		if (key == Keys.H)
 		{
-			if ((cast layerEditor.template : DecalLayerTemplate).scaleable)
+			if (layerEditor.template.scaleable)
 			{
 				scale.x = -scale.x;
 				EDITOR.dirty();
@@ -146,7 +158,7 @@ class DecalCreateTool extends DecalTool
 		}
 		else if (key == Keys.V)
 		{
-			if ((cast layerEditor.template : DecalLayerTemplate).scaleable)
+			if (layerEditor.template.scaleable)
 			{
 				scale.y = -scale.y;
 				EDITOR.dirty();

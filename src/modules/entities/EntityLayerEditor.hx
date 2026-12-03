@@ -1,8 +1,9 @@
 package modules.entities;
 
+import features.LayerEditorKeyboardOperations;
+import level.editor.GLayerEditor;
 import level.editor.ui.PropertyDisplay.PropertyDisplayMode;
 import level.editor.ui.SidePanel;
-import level.editor.LayerEditor;
 import rendering.FloatingHTML.FloatingHTMLPropertyDisplay;
 import rendering.FloatingHTML.PositionAlignV;
 import rendering.FloatingHTML.PositionAlignH;
@@ -48,8 +49,10 @@ class EntityNodeID
 	}
 }
 
-class EntityLayerEditor extends LayerEditor
+class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 {
+	static final _clipboard = new Array<Entity>();
+
 	public var selection:EntityGroup = new EntityGroup();
 	public var hovered:EntityGroup = new EntityGroup();
 	public var hoveredNode:EntityNodeID = new EntityNodeID();
@@ -58,10 +61,40 @@ class EntityLayerEditor extends LayerEditor
 
 	private var entityTexts = new Map<Int, FloatingHTMLPropertyDisplay>();
 
+	public final keyboardOperations: LayerEditorKeyboardOperations<Entity>;
+
 	public function new(id:Int)
 	{
 		super(id);
 		brush = 0;
+		this.keyboardOperations = new LayerEditorKeyboardOperations<Entity>({
+			itemTypeName: 'enitity',
+			onChangeAffectingLayerItemIndices: () -> {
+				EDITOR.dirty();
+				this.selection.changed = true;
+			},
+			onChange: () -> {
+				EDITOR.dirty();
+				this.selection.changed = true;
+			},
+			deleteSelection: () -> entities.removeAndClearGroup(selection),
+			tryAddToLayer: (entity) -> {
+				if (!entity.template.allowedOnLayer(this.template)) {
+					return 'Entity ${entity.template.name} is not allowed on layer ${this.template.name}';
+				}
+				entities.add(entity);
+				return null;
+			},
+			getSelection: () -> entities.getGroup(selection),
+			setSelection: (items) -> selection.set(items),
+			getClipboard: () -> _clipboard,
+			getCanFlip: () -> true,
+			getCanRotate: () -> true,
+			clone: (entity, gridCellOffsetX, gridCellOffsetY) -> entity.duplicate(
+				layer.nextID(),
+				this.template.gridSize.x * gridCellOffsetX,
+				this.template.gridSize.y * gridCellOffsetY),
+		});
 	}
 
 	override function draw()
@@ -149,6 +182,11 @@ class EntityLayerEditor extends LayerEditor
 		for (entity in entities.getGroup(selection)) entity.drawSelectionBox();
 	}
 
+	override function drawHighlight() {
+		for (entity in this.entities.list)
+			entity.drawSelectionBox();
+	}
+
 	override function loop()
 	{
 		if (!selection.changed) return;
@@ -178,24 +216,14 @@ class EntityLayerEditor extends LayerEditor
 	override function keyPress(key:Int)
 	{
 		if (EDITOR.locked) return;
+
+		this.keyboardOperations.onKeyPress(key);
+
 		switch (key)
 		{
-			case Keys.Backspace, Keys.Delete:
-				if (selection.amount <= 0) return;
-				EDITOR.level.store('delete entities');
-				EDITOR.dirty();
-				entities.removeAndClearGroup(selection);
 			case Keys.A:
 				if (!OGMO.ctrl) return;
 				selection.set(entities.list);
-				EDITOR.dirty();
-			case Keys.D:
-				if (!OGMO.ctrl || selection.amount <= 0) return;
-				EDITOR.level.store('duplicate entities');
-				var copies:Array<Entity> = [ for (e in entities.getGroup(selection)) e.duplicate(layer.downcast(EntityLayer).nextID(), template.gridSize.x * 2, template.gridSize.y * 2) ];
-				entities.addList(copies);
-				if (OGMO.shift) selection.add(copies);
-				else selection.set(copies);
 				EDITOR.dirty();
 			case Keys.F:
 				// Swap selected entities' positions with their first nodes
@@ -213,25 +241,12 @@ class EntityLayerEditor extends LayerEditor
 					e.position = e.nodes[0];
 					e.nodes[0] = temp;
 				}
-			case Keys.H:
-				if (OGMO.ctrl || selection.amount <= 0) return;
-				EDITOR.level.store("flip entity h");
-				for (e in entities.getGroup(selection)) if (e.template.canFlipX) e.flippedX = !e.flippedX;
-				selection.changed = true;
-				EDITOR.dirty();
-			case Keys.V:
-				if (OGMO.ctrl || selection.amount <= 0) return;
-				EDITOR.level.store("flip entity v");
-				for (e in entities.getGroup(selection)) if (e.template.canFlipY) e.flippedY = !e.flippedY;
-				selection.changed = true;
-				EDITOR.dirty();
 		}
 	}
 
 	// endregion
 	inline function get_entities():EntityList {
-		var el:EntityLayer = cast layer;
-		return el.entities;
+		return this.layer.entities;
 	}
 
 	override  function set_visible(newVisible:Bool):Bool {

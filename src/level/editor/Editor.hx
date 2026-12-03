@@ -1,5 +1,6 @@
 package level.editor;
 
+import features.BrokenTexture;
 import js.node.ChildProcess;
 import haxe.io.Path;
 import util.Matrix;
@@ -8,7 +9,7 @@ import util.Color;
 import js.Browser;
 import js.jquery.JQuery;
 import js.Node.process;
-import electron.renderer.Remote;
+import features.ElectronRemote;
 import io.LevelManager;
 import level.data.Level;
 import level.editor.ui.LayersPanel;
@@ -52,6 +53,7 @@ class Editor
 	var middleClickMove:Bool = false;
 	var lastOverlayUpdate:Float = 0;
 	var saveLevelAsImageRequested:Bool = false;
+	var saveLevelAsImageCallback:Null<(png:String) -> Void>;
 
 	var resizingLeft:Bool = false;
 	var resizingRight:Bool = false;
@@ -68,6 +70,7 @@ class Editor
 
 		draw = new GLRenderer("main", cast new JQuery(".editor_canvas#editor")[0]);
 		overlay = new GLRenderer("overlay", cast new JQuery(".editor_canvas#overlay")[0]);
+		BrokenTexture.create();
 		overlay.clearColor = Color.transparent;
 		root = new JQuery(".editor");
 		htmlOverlay = new JQuery(".editor_html_overlay#html_overlay");
@@ -290,7 +293,7 @@ class Editor
 				EDITOR.level.setZoom(zoom);
 			});
 
-			Remote.getCurrentWindow().on('focus', function (e)
+			ElectronRemote.getCurrentWindow().on('focus', function (e)
 			{
 				EDITOR.levelManager.onGainFocus();
 				EDITOR.levelsPanel.refresh();
@@ -445,12 +448,18 @@ class Editor
 
 	function setLayerUtil(id:Int):Void
 	{
+		final previousLayerEditor = this.currentLayerEditor;
+		
 		level.currentLayerID = id;
 		toolBelt.afterSetLayer();
 
 		EDITOR.dirty();
 		updateMouseReadout();
 		layersPanel.refresh();
+
+		if (previousLayerEditor != null) {
+			previousLayerEditor.onLayerEditorIsCurrentChanged(false);
+		}
 
 		if (currentLayerEditor != null)
 		{
@@ -468,7 +477,8 @@ class Editor
 				if (!selectionElement.is(":visible"))
 				{
 					new JQuery(".editor_palette_resizer").show();
-					paletteElement.height(lastPaletteHeight);
+					if (lastPaletteHeight > 0)
+						paletteElement.height(lastPaletteHeight);
 					selectionElement.show();
 				}
 			}
@@ -479,6 +489,8 @@ class Editor
 				selectionElement.hide();
 				new JQuery(".editor_palette_resizer").hide();
 			}
+
+			this.currentLayerEditor.onLayerEditorIsCurrentChanged(true);
 		}
 
 		for (i in 0...level.layers.length)
@@ -506,11 +518,17 @@ class Editor
 			if (EDITOR.toolBelt.current != null) EDITOR.toolBelt.current.update();
 		}
 
+		var firedOnEditorCleaned = false;
+
 		//Draw the level
 		if (isDirty)
 		{
 			isDirty = false;
 			draw.clear();
+			if (currentLayerEditor != null) {
+				firedOnEditorCleaned = true;
+				currentLayerEditor.onEditorCleaned();
+			}
 
 			if (level != null) drawLevel();
 		}
@@ -521,6 +539,9 @@ class Editor
 		{
 			isOverlayDirty = false;
 			overlay.clear();
+			if (currentLayerEditor != null && !firedOnEditorCleaned) {
+				currentLayerEditor.onEditorCleaned();
+			}
 
 			if (level != null)
 				drawOverlay();
@@ -550,6 +571,10 @@ class Editor
 		ACTUAL DRAWING
 	*/
 
+	function drawBackground() {
+		draw.drawRect(0, 0, level.data.size.x, level.data.size.y, level.data.backgroundColor);
+	}
+
 	public function drawLevel():Void
 	{
 		draw.setAlpha(1);
@@ -557,36 +582,22 @@ class Editor
 		//Background
 		draw.drawRect(12, 12, level.data.size.x, level.data.size.y, Color.black.x(.8));
 		draw.drawRect(-1, -1, level.data.size.x + 2, level.data.size.y + 2, Color.black);
-		draw.drawRect(0, 0, level.data.size.x, level.data.size.y, level.project.backgroundColor);
+		drawBackground();
 
-		//Draw the layers below and including the current one
 		var i = level.layers.length - 1;
-		while(i > level.currentLayerID) 
+		while(i >= 0) 
 		{
-			if (EDITOR.layerEditors[i] != null && EDITOR.layerEditors[i].visible) EDITOR.layerEditors[i].draw();
-			i--;
-		}
-
-		if (EDITOR.layerEditors[level.currentLayerID] != null) EDITOR.layerEditors[level.currentLayerID].draw();
-
-		//Draw the layers above the current one at half alpha
-		if (level.currentLayerID > 0)
-		{
-			draw.setAlpha(0.3);
-			var i = level.currentLayerID - 1;
-			while (i >= 0)
-			{
-				if (EDITOR.layerEditors[i] != null && EDITOR.layerEditors[i].visible) EDITOR.layerEditors[i].draw();
-				i--;
+			if (EDITOR.layerEditors[i] != null && (EDITOR.layerEditors[i].visible || i == level.currentLayerID)) {
+				EDITOR.layerEditors[i].draw();
 			}
-			draw.setAlpha(1);
+			i--;
 		}
 
 		//Resize handles
 		if (EDITOR.handles.canResize) EDITOR.handles.draw();
 
 		//Grid
-		if (level.currentLayer != null && level.gridVisible) draw.drawGrid(level.currentLayer.template.gridSize, level.currentLayer.offset, level.data.size, level.camera.a, level.project.gridColor);
+		if (level.currentLayer != null && level.gridVisible) draw.drawGrid(level.currentLayer.rawTemplate.gridSize, level.currentLayer.offset, level.data.size, level.camera.a, level.project.gridColor);
 		
 		//Do the current layer's drawAbove
 		if (EDITOR.layerEditors[level.currentLayerID] != null) EDITOR.layerEditors[level.currentLayerID].drawAbove();
@@ -607,6 +618,8 @@ class Editor
 			draw.setAlpha(1);
 			draw.setupRenderTarget(level.data.size);
 
+			drawBackground();
+
 			var i = level.layers.length - 1;
 			while(i >= 0) 
 			{
@@ -616,10 +629,20 @@ class Editor
 
 			draw.finishDrawing();
 
-			var pixels = draw.getRenderTargetPixels();
-			var path = FileSystem.chooseSaveFile("Level as image", [{ name: "Image", extensions: ["png"]}], level.displayNameNoExtension + ".png");
-			if (path.length > 0)
-				FileSystem.saveRGBAToPNG(pixels, Math.floor(level.data.size.x), Math.floor(level.data.size.y), path);
+			final pixels = draw.getRenderTargetPixels();
+			final png = FileSystem.saveRGBAToPNG(pixels, Math.floor(level.data.size.x), Math.floor(level.data.size.y));
+
+			if (this.saveLevelAsImageCallback == null) {
+				var path = FileSystem.chooseSaveFile("Level as image", [{ name: "Image", extensions: ["png"]}], level.displayNameNoExtension + ".png");
+				if (path.length > 0) {
+					FileSystem.saveString(png.toString(), path);
+				}
+			}
+			else {
+				final callback = this.saveLevelAsImageCallback;
+				this.saveLevelAsImageCallback = null;
+				callback(png.toString('base64'));
+			}
 
 			draw.doneRenderTarget();
 			draw.destroyRenderTarget();
@@ -628,6 +651,15 @@ class Editor
 			EDITOR.level.updateCameraInverse();
 		}
 	}
+
+	public var highlightedLayerID(default, set):Int = null;
+
+	function set_highlightedLayerID(value) {
+		this.overlayDirty();
+		return this.highlightedLayerID = value;
+	}
+
+
 
 	public function drawOverlay():Void
 	{
@@ -644,12 +676,18 @@ class Editor
 		if (level.zoomRect != null)
 			overlay.drawLineRect(level.zoomRect, Color.white);
 
+		final highlightedLayerEditor = this.layerEditors[this.highlightedLayerID];
+		if (highlightedLayerEditor != null)
+			highlightedLayerEditor.drawHighlight();
+
+
 		overlay.finishDrawing();
 	}
 
-	public function saveLevelAsImage():Void
+	public function saveLevelAsImage(?callback: (png:String) -> Void):Void
 	{
 		saveLevelAsImageRequested = true;
+		this.saveLevelAsImageCallback = callback;
 		isDirty = true;
 	}
 
@@ -724,6 +762,20 @@ class Editor
 				else EDITOR.toolBelt.setTool(key - Keys.D1);
 		}
 
+		if (key == Keys.S && OGMO.ctrl && EDITOR.level != null && !EDITOR.locked) {
+			if (OGMO.shift) {
+				EDITOR.level.doSaveAs();
+			}
+			else {
+				EDITOR.level.doSave();
+			}
+			return;
+		}
+		else if (key == Keys.W && OGMO.ctrl && EDITOR.level != null && !EDITOR.locked) {
+			EDITOR.levelManager.close(EDITOR.level);
+			return;
+		}
+
 		switch (key)
 		{
 			default:
@@ -738,6 +790,7 @@ class Editor
 					EDITOR.level.gridVisible = !EDITOR.level.gridVisible;
 					EDITOR.dirty();
 				}
+				defaultKeyPress(key);
 			case Keys.T:
 				//Toggle Property Display
 				if (OGMO.ctrl)
@@ -746,19 +799,9 @@ class Editor
 					EDITOR.propertyDisplayDropdown.refresh(EDITOR.stickerDropdown);
 					EDITOR.dirty();
 				}
-			case Keys.S:
-				//Save Level
-				if (OGMO.ctrl && EDITOR.level != null && !EDITOR.locked)
-				{
-					if (OGMO.shift) EDITOR.level.doSaveAs();
-					else EDITOR.level.doSave();
-				}
 			case Keys.N:
 				//New Level
 				if (OGMO.ctrl && !EDITOR.locked) EDITOR.levelManager.create();
-			case Keys.W:
-				//Close Level
-				if (OGMO.ctrl && EDITOR.level != null && !EDITOR.locked) EDITOR.levelManager.close(EDITOR.level);
 			case Keys.D1:
 				dPress(key);
 			case Keys.D2:

@@ -1,5 +1,7 @@
 package modules.entities;
 
+import features.Uid;
+import features.Tintable.ITintable;
 import io.Imports;
 import level.data.Value;
 import project.data.value.TextValueTemplate;
@@ -13,9 +15,10 @@ import project.data.ValueDefinition.ValueDisplayType;
 import rendering.Texture;
 import util.Matrix;
 
-class Entity
+class Entity implements ITintable
 {
 	public var id:Int;
+	public var uid:Int;
 	public var template:EntityTemplate;
 	public var position:Vector;
 	public var size:Vector;
@@ -26,13 +29,13 @@ class Entity
 	public var color:Color;
 	public var nodes:Array<Vector>;
 	public var values:Array<Value>;
+	public var tint:Color;
 
 	// Not Exported
 	private var _matrix:Matrix = new Matrix();     //The collision matrix
 	private var _tileMatrix:Matrix = new Matrix(); //The drawing matrix
 	private var _points:Array<Vector> = [];
 	private var _sizeAnchor:Vector;
-	private var _rotationAnchor:Float;
 	private var _texture:Null<Texture>;
 	private static var hoverColor:Color = new Color(1, 1, 1, 0.5);
 
@@ -41,6 +44,8 @@ class Entity
 		var e = new Entity();
 
 		e.id = id;
+		if (template.hasUid)
+			e.uid = Uid.next();
 		e.template = template;
 		e.position = pos.clone();
 		e.size = template.size.clone();
@@ -49,6 +54,7 @@ class Entity
 		e.flippedX = false;
 		e.flippedY = false;
 		e.color = template.color;
+		e.tint = template.tintable.getDefault();
 		e.nodes = [];
 		e._texture = template.texture;
 		e.values = [];
@@ -65,11 +71,14 @@ class Entity
 
 		var e = new Entity();
 		e.id = data.id;
+
+		e.uid = data.uid;
 		e.template = template;
 		e.position = Imports.vector(data, "x", "y");
 		e.size = Imports.vector(data, "width", "height", template.size);
 		e.origin = Imports.vector(data, "originX", "originY", template.origin);
 		e.rotation = Imports.float(data.rotation, 0) * (OGMO.project.anglesRadians ? Calc.RTD : 1);
+		e.tint = template.tintable.loadObjectTint(data);
 		e.flippedX = Imports.bool(data.flippedX, false);
 		e.flippedY = Imports.bool(data.flippedY, false);
 		e.color = Imports.color(data.color, false, template.color);
@@ -98,6 +107,12 @@ class Entity
 		if (template.canFlipX) data.flippedX = flippedX;
 		if (template.canFlipY) data.flippedY = flippedY;
 		if (template.canSetColor) data.color = Export.color(color, true);
+		if (template.hasUid) {
+			if (this.uid == null)
+				this.uid = Uid.next();
+			data.uid = this.uid;
+		}
+		template.tintable.saveObjectTint(this, data);
 		Export.nodes(data, nodes);
 		Export.values(data, values);
 
@@ -109,6 +124,8 @@ class Entity
 		var e = new Entity();
 
 		e.id = id;
+		if (template.hasUid)
+			e.uid = Uid.next();
 		e.template = template;
 		e.position = position.clone();
 		e.size = size.clone();
@@ -117,6 +134,7 @@ class Entity
 		e.flippedX = flippedX;
 		e.flippedY = flippedY;
 		e.color = color;
+		e.tint = tint == null ? null : tint.clone();
 		e.nodes = [for (node in nodes) node.clone()];
 		e._texture = _texture;
 		e.values = [for (value in values) value.clone()];
@@ -161,14 +179,18 @@ class Entity
 	{
 		if (template.resizeableX)
 		{
-			size.x = Math.max(template.size.x, _sizeAnchor.x + delta.x);
+			var newSizeX = _sizeAnchor.x + delta.x;
+			if (newSizeX > 0)
+				size.x = newSizeX;
 			if (template.originAnchored)
 				origin.x = (template.origin.x / template.size.x) * size.x;
 		}
 
 		if (template.resizeableY)
 		{
-			size.y = Math.max(template.size.y, _sizeAnchor.y + delta.y);
+			var newSizeY = _sizeAnchor.y + delta.y;
+			if (newSizeY > 0)
+				size.y = newSizeY;
 			if (template.originAnchored)
 				origin.y = (template.origin.y / template.size.y) * size.y;
 		}
@@ -186,16 +208,11 @@ class Entity
 		updateMatrix();
 	}
 
-	public function anchorRotation()
-	{
-		_rotationAnchor = rotation;
-	}
-
 	public function rotate(diff:Float)
 	{
 		if (template.rotatable)
 		{
-			rotation = _rotationAnchor + diff * Calc.RTD;
+			rotation = rotation + diff * Calc.RTD;
 			rotation = Calc.snap(rotation, 360 / template.rotationDegrees);
 			updateMatrix();
 		}
@@ -207,6 +224,20 @@ class Entity
 		updateMatrix();
 	}
 
+	public function flipX() {
+		if (template.canFlipX) {
+			this.flippedX = !this.flippedX;
+			this.updateMatrix();
+		}
+	}
+
+	public function flipY() {
+		if (template.canFlipY) {
+			this.flippedY = !this.flippedY;
+			this.updateMatrix();
+		}
+	}
+
 	/*
 		MATRIX
 	*/
@@ -214,18 +245,33 @@ class Entity
 	public function updateMatrix()
 	{
 		var tile = template.tileSize.clone();
-		var orig = origin.clone();
+		var origin = this.origin.clone();
+		var size = this.size.clone();
+
+		if (template.flipOnlyScales) {
+			if (flippedX) {
+				origin.x = -origin.x;
+				size.x = -size.x;
+			}
+			if (flippedY) {
+				origin.y = -origin.y;
+				size.y = -size.y;
+			}
+		}
+
+		var tileOrigin = origin.clone();
+
 		if (!template.tileX)
 			tile.x = size.x;
 		else
-			orig.x = (orig.x / size.x) * tile.x;
+			tileOrigin.x = (origin.x / size.x) * tile.x;
 		if (!template.tileY)
 			tile.y = size.y;
 		else
-			orig.y = (orig.y / size.y) * tile.y;
+			tileOrigin.y = (origin.y / size.y) * tile.y;
 
 		_matrix.entityTransform(origin, size, rotation * Calc.DTR);
-		_tileMatrix.entityTransform(orig, tile, rotation * Calc.DTR);
+		_tileMatrix.entityTransform(tileOrigin, tile, rotation * Calc.DTR);
 
 		_points = template.shape.getPoints(_tileMatrix, origin, size, tile, flippedX, flippedY);
 	}
@@ -236,17 +282,41 @@ class Entity
 
 	public function draw()
 	{
+		if (this.template.isRegion) {
+			EDITOR.draw.drawRect(this.position.x, this.position.y, 3, this.size.y, Color.black);
+			EDITOR.draw.drawRect(this.position.x, this.position.y, this.size.x, 3, Color.black);
+			EDITOR.draw.drawRect(this.position.x + this.size.x - 3, this.position.y, 3, this.size.y, Color.black);
+			EDITOR.draw.drawRect(this.position.x, this.position.y + this.size.y - 3, this.size.x, 3, Color.black);
+
+			final color = this.tint == null ? Color.white : this.tint;
+
+			EDITOR.draw.drawRect(this.position.x + 1, this.position.y + 1, 1, this.size.y - 2, color);
+			EDITOR.draw.drawRect(this.position.x + 1, this.position.y + 1, this.size.x - 2, 1, color);
+			EDITOR.draw.drawRect(this.position.x + this.size.x - 2, this.position.y + 1, 1, this.size.y - 2, color);
+			EDITOR.draw.drawRect(this.position.x + 1, this.position.y + this.size.y - 2, this.size.x - 2, 1, color);
+			
+			return;
+		}
+
 		if (_texture != null)
 		{
 			var orig = origin.clone();
-			if (flippedX) orig.x -= size.x;
-			if (flippedY) orig.y -= size.y;
+			if (!template.flipOnlyScales) {
+				if (flippedX) orig.x -= size.x;
+				if (flippedY) orig.y -= size.y;
+			}
+			else {
+				if (flippedX) orig.x = -orig.x;
+				if (flippedY) orig.y = -orig.y;
+			}
+			
 			orig.rotate(Math.sin(rotation * Math.PI / 180), Math.cos(rotation * Math.PI / 180));
-			EDITOR.draw.drawTexture(position.x - orig.x, position.y - orig.y, _texture, null, size.clone().div(template.size).mult(new Vector(flippedX ? -1 : 1, flippedY ? -1 : 1)), rotation * Calc.DTR);
+			EDITOR.draw.drawTexture(position.x - orig.x, position.y - orig.y, _texture, null, size.clone().div(template.size).mult(new Vector(flippedX ? -1 : 1, flippedY ? -1 : 1)), rotation * Calc.DTR,
+				null, null, null, null, tint);
 		}
 		else 
 		{
-			EDITOR.draw.drawTris(_points, position, color);
+			EDITOR.draw.drawTris(_points, position, tint == null ? color : tint);
 		}
 
 		//Draw Node Ghosts

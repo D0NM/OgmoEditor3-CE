@@ -1,5 +1,6 @@
 package modules.entities;
 
+import features.Tintable.TintableTemplate;
 import js.node.Path;
 import util.Matrix;
 import util.Vector;
@@ -27,10 +28,13 @@ class EntityTemplate
 	public var resizeableY:Bool = false;
 	public var rotatable:Bool = false;
 	public var rotationDegrees:Float = 360;
+	public var tintable:TintableTemplate = new TintableTemplate();
 	public var canFlipX:Bool = false;
 	public var canFlipY:Bool = false;
+	public var flipOnlyScales:Bool = false;
 	public var canSetColor:Bool = false;
 	public var hasNodes:Bool = false;
+	public var hasUid:Bool = false;
 	public var nodeLimit:Int = -1;
 	public var nodeDisplay:NodeDisplayModes = NodeDisplayModes.PATH;
 	public var nodeGhost:Bool = true;
@@ -38,6 +42,7 @@ class EntityTemplate
 	public var tags:Array<String> = [];
 	public var texture:Null<Texture>;
 	public var texturePath:String;
+	public var isRegion:Bool = false;
 
 	//Not Exported
 	public var _icon:String = null;
@@ -49,7 +54,7 @@ class EntityTemplate
 	{
 		if (texture != null)
 		{
-			EDITOR.overlay.drawTexture(at.x, at.y, texture, origin, null);
+			EDITOR.overlay.drawTexture(at.x, at.y, texture, origin, null, null, null, null, null, null, tintable.getDefault());
 		}
 		else 
 		{
@@ -86,16 +91,20 @@ class EntityTemplate
 		next.resizeableY = from.resizeableY;
 		next.rotatable = from.rotatable;
 		next.rotationDegrees = from.rotationDegrees;
+		next.tintable = from.tintable.clone();
 		next.canFlipX = from.canFlipX;
 		next.canFlipY = from.canFlipY;
+		next.flipOnlyScales = from.flipOnlyScales;
 		next.canSetColor = from.canSetColor;
 		next.hasNodes = from.hasNodes;
+		next.hasUid = from.hasUid;
 		next.nodeLimit = from.nodeLimit;
 		next.nodeDisplay = from.nodeDisplay;
 		next.nodeGhost = from.nodeGhost;
 		next.tags = from.tags;
 		next.texture = from.texture;
 		next.texturePath = from.texturePath;
+		next.isRegion = from.isRegion;
 
 		return next;
 	}
@@ -119,15 +128,19 @@ class EntityTemplate
 		e.resizeableY = data.resizeableY;
 		e.rotatable = data.rotatable;
 		e.rotationDegrees = data.rotationDegrees;
+		e.tintable.load(data);
 		e.canFlipX = data.canFlipX;
 		e.canFlipY = data.canFlipY;
+		e.flipOnlyScales = Imports.bool(data.flipOnlyScales, false);
 		e.canSetColor = data.canSetColor;
 		e.hasNodes = data.hasNodes;
+		e.hasUid = Imports.bool(data.hasUid, false);
 		e.nodeLimit = data.nodeLimit;
 		e.nodeDisplay = data.nodeDisplay;
 		e.nodeGhost = data.nodeGhost;
 		e.tags = data.tags;
 		e.values  = ValueTemplate.loadList(data.values);
+		e.isRegion = Imports.bool(data.isRegion, false);
 
 		// Try to load the texture from the filepath
 		if (data.texture != null)
@@ -165,14 +178,19 @@ class EntityTemplate
 			rotationDegrees: rotationDegrees,
 			canFlipX: canFlipX,
 			canFlipY: canFlipY,
+			flipOnlyScales: flipOnlyScales,
 			canSetColor: canSetColor,
 			hasNodes: hasNodes,
+			hasUid: hasUid,
 			nodeLimit: nodeLimit,
 			nodeDisplay: nodeDisplay,
 			nodeGhost: nodeGhost,
 			tags: tags,
-			values: ValueTemplate.saveList(values)
+			values: ValueTemplate.saveList(values),
+			isRegion: this.isRegion,
 		}
+
+		tintable.save(e);
 
 		if (texture != null) 
 		{
