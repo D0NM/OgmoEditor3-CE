@@ -1,5 +1,5 @@
 const CopyPlugin = require('copy-webpack-plugin');
-const CleanWebpackPlugin = require('clean-webpack-plugin');
+const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 
 module.exports = (env, argv) => {
   const buildMode = argv.mode || 'development';
@@ -25,15 +25,21 @@ module.exports = (env, argv) => {
         },
         {
           test: /\.(png|jpg|gif)$/,
-          use: 'file-loader'
+          type: 'javascript/auto',
+          use: {
+            loader: 'file-loader',
+            options: { esModule: false }
+          }
         }
       ]
     },
     plugins: [
-      new CopyPlugin([ 
-        'assets',
-        `${__dirname}/package.json` 
-      ]),
+      new CopyPlugin({
+        patterns: [
+          'assets',
+          `${__dirname}/package.json`
+        ]
+      }),
       new CleanWebpackPlugin({
         cleanOnceBeforeBuildPatterns: ['**/*', '!settings.json']
       })
