@@ -8,6 +8,7 @@ import project.data.ShapeData;
 import util.ItemList;
 import Ogmo.startPage as STARTPAGE;
 import electron.Shell;
+import features.ElectronRemote;
 
 class Settings
 {
@@ -23,7 +24,11 @@ class Settings
 	public function new()
 	{
 		initShapes();
-		filepath = Path.join(OGMO.execDir, 'settings.json');
+		filepath = Path.join(ElectronRemote.app.getPath('userData'), 'settings.json');
+
+		var legacyFilepath = Path.join(OGMO.execDir, 'settings.json');
+		if (!FileSystem.exists(filepath) && FileSystem.exists(legacyFilepath))
+			FileSystem.saveString(FileSystem.loadString(legacyFilepath), filepath);
 	}
 
 	public function save()
