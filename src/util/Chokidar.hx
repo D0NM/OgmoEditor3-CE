@@ -13,11 +13,8 @@ typedef WatchOptions =
 	 */
 	?persistent:Bool,
 	/**
-	 * ([anymatch](https://github.com/es128/anymatch)-compatible definition) Defines files/paths to
-	 * be ignored. The whole relative or absolute path is tested, not just filename. If a function
-	 * with two arguments is provided, it gets called twice per path - once with a single argument
-	 * (the path), second time with two arguments (the path and the
-	 * [`fs.Stats`](http://nodejs.org/api/fs.html#fs_class_fs_stats) object of that path).
+	 * Defines paths to be ignored. Strings match exact paths, regular expressions and functions
+	 * can match paths, and globs are not supported.
 	 */
 	?ignored:Dynamic,
 	/**
@@ -35,25 +32,8 @@ typedef WatchOptions =
 	 * be relative to this.
 	 */
 	?cwd:String,
-	/**
-	 *	If set to true then the strings passed to .watch() and .add() are treated as literal path
-	 *	names, even if they look like globs. Default: false.
-	 */
-	?disableGlobbing:Bool,
-	/**
-	 * Whether to use fs.watchFile (backed by polling), or fs.watch. If polling leads to high CPU
-	 * utilization, consider setting this to `false`. It is typically necessary to **set this to
-	 * `true` to successfully watch files over a network**, and it may be necessary to successfully
-	 * watch files in other non-standard situations. Setting to `true` explicitly on OS X overrides
-	 * the `useFsEvents` default.
-	 */
-	?usePolling:Bool,
-	/**
-	 * Whether to use the `fsevents` watching interface if available. When set to `true` explicitly
-	 * and `fsevents` is available this supercedes the `usePolling` setting. When set to `false` on
-	 * OS X, `usePolling: true` becomes the default.
-	 */
-	?useFsEvents:Bool,
+	/** Selects the watcher backend: auto, native, native-recursive, or polling. */
+	?backend:String,
 	/**
 	 * If relying upon the [`fs.Stats`](http://nodejs.org/api/fs.html#fs_class_fs_stats) object that
 	 * may get passed with `add`, `addDir`, and `change` events, set this to `true` to ensure it is
@@ -64,15 +44,10 @@ typedef WatchOptions =
 	 * If set, limits how many levels of subdirectories will be traversed.
 	 */
 	?depth:Int,
-	/**
-	 * Interval of file system polling.
-	 */
-	?interval:Float,
-	/**
-	 * Interval of file system polling for binary files. ([see list of binary extensions](https://gi
-	 * thub.com/sindresorhus/binary-extensions/blob/master/binary-extensions.json))
-	 */
-	?binaryInterval:Int,
+	/** Polling interval in milliseconds when using the polling backend. */
+	?pollingInterval:Int,
+	/** Polling interval for binary files when using the polling backend. */
+	?pollingBinaryInterval:Int,
 	/**
 	 *	Indicates whether to watch files that don't have read permissions if possible. If watching
 	 *	fails due to `EPERM` or `EACCES` with this set to `true`, the errors will be suppressed
@@ -80,15 +55,12 @@ typedef WatchOptions =
 	 */
 	?ignorePermissionErrors:Bool,
 	/**
-	 * `true` if `useFsEvents` and `usePolling` are `false`). Automatically filters out artifacts
-	 * that occur when using editors that use "atomic writes" instead of writing directly to the
-	 * source file. If a file is re-added within 100 ms of being deleted, Chokidar emits a `change`
-	 * event rather than `unlink` then `add`. If the default of 100 ms does not work well for you,
-	 * you can override it by setting `atomic` to a custom value, in milliseconds.
+	 * Automatically filters out artifacts from atomic writes. A numeric value sets the time window
+	 * in milliseconds.
 	 */
 	?atomic:Dynamic,
 	/**
-	 * can be set to an object in order to adjust timing params:
+	 * Can be set to an object to adjust stability and polling timing.
 	 */
 	?awaitWriteFinish:Dynamic
 }
@@ -102,17 +74,11 @@ extern class FSWatcher extends js.node.fs.FSWatcher
 	 */
 	public function new(?options:WatchOptions);
 
-	/**
-	 * Add files, directories, or glob patterns for tracking. Takes an array of strings or just one
-	 * string.
-	 */
+	/** Add files or directories for tracking. Takes an array of paths or a single path. */
 	@:overload(function(path:String):Void {})
 	public function add(paths:Array<String>):Void;
 
-	/**
-	 * Stop watching files, directories, or glob patterns. Takes an array of strings or just one
-	 * string.
-	 */
+	/** Stop watching files or directories. Takes an array of paths or a single path. */
 	@:overload(function(path:String):Void {})
 	public function unwatch(paths:Array<String>):Void;
 
@@ -138,7 +104,7 @@ extern class FSWatcher extends js.node.fs.FSWatcher
 }
 
 // TODO - ran tests and decided not to use. Separate out into its own haxelib lib? - austin
-@:jsRequire("chokidar")
+@:jsRequire("chokidar", "default")
 extern class Chokidar
 {
 	@:overload(function(path:String, ?options: WatchOptions):FSWatcher {})
