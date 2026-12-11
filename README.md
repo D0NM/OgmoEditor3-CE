@@ -7,17 +7,20 @@ For more information, check out the [Ogmo 3 homepage](https://ogmo-editor-3.gith
 
 # Getting Started
 
-This project requires Haxe v4.0.0 or later, Node.js v22.15.0 or later, and various dependencies for each of them.
+## Run the Windows release
 
-### Node
-* Install a current [Node.js](https://nodejs.org/) release (v22.15.0 or later).
+Install the packaged Windows installer from the project's releases. The installed application does not require Node.js or Haxe.
+
+## Build from source
+
+Building from source requires Haxe v4.0.0 or later and Node.js v22.15.0 or later.
 
 ### Haxe
 * Install [Haxe](https://haxe.org/download/)
 * Run the following commands:
 ```
 haxelib setup
-haxelib install electron 12.0.4
+haxelib install electron
 haxelib install jQueryExtern
 haxelib install haxe-loader
 ```
@@ -41,10 +44,9 @@ NOTES:
 ## Packaging
 ```
 npm i
-npm run build
 npm run dist
 ```
-This builds, then packages the App into an executable.
+This builds the app and creates a Windows NSIS installer executable in `dist`. Node.js is needed only to build/package the app, not to install or run the resulting executable.
 
 # Credits
  - Created by [Maddy Thorson](https://twitter.com/MaddyThorson) and [Noel Berry](https://twitter.com/noelfb)

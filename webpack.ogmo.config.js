@@ -47,10 +47,6 @@ module.exports = (env, argv) => {
         {
           test:/\.(s*)css$/,
           use:['style-loader','css-loader', 'sass-loader']
-        },
-        {
-          test: /\.node$/,
-          use: 'node-loader'
         }
       ]
     },

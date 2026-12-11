@@ -19,8 +19,8 @@
         "build": "webpack --config=webpack.app.config.js --mode=production && webpack --config=webpack.ogmo.config.js --mode=production",
         "dev": "webpack --config=webpack.app.config.js --mode=development && webpack-dev-server --config=webpack.ogmo.config.js --mode=development --host 0.0.0.0",
         "icons": "electron-icon-maker --input=./assets/gfx/icon.png --output=./assets/build",
-        "dist": "electron-builder --config electron-builder.json",
-        "release": "electron-builder --config electron-builder.json -mwl --publish=never"
+        "dist": "npm run build && electron-builder --config electron-builder.json --win nsis",
+        "release": "npm run build && electron-builder --config electron-builder.json -mwl --publish=never"
     },
     "devDependencies": {
         "@electron/remote": "^2.1.4",
@@ -32,7 +32,6 @@
         "electron-icon-maker": "^0.0.5",
         "file-loader": "^6.2.0",
         "haxe-loader": "^0.10.0",
-        "node-loader": "^2.1.0",
         "sass": "^1.109.0",
         "sass-loader": "^17.1.1",
         "style-loader": "^4.0.0",

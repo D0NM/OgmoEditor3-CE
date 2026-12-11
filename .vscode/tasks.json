@@ -8,6 +8,16 @@
 				"kind": "build",
 				"isDefault": true
 			}
+		},
+		{
+			"label": "haxe",
+			"type": "shell",
+			"command": "haxe",
+			"args": [
+				"app.hxml"
+			],
+			"isBackground": false,
+			"group": "build"
 		}
 	]
 }

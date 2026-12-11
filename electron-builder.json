@@ -1,5 +1,6 @@
 {
   "productName": "Ogmo Editor",
+  "electronDist": "node_modules/electron/dist",
   "directories": {
     "app": "bin"  
   },
@@ -13,6 +14,11 @@
   "deb": {
     "fpm": [
       "--directories=/opt/ogmo-editor"
+    ]
+  },
+  "win": {
+    "target": [
+      "nsis"
     ]
   },
   "fileAssociations": {
