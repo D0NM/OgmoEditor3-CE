@@ -264,7 +264,7 @@ class Editor
 				
 				if (executingPlayCommand == null)
 				{
-					js.Lib.require('fix-path')();
+					Reflect.field(js.Lib.require('fix-path'), 'default')();
 					executingPlayCommand = ChildProcess.spawn(OGMO.project.playCommand, {
 						cwd: Path.directory(OGMO.project.path),
 						shell: true
