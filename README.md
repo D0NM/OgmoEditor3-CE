@@ -7,10 +7,10 @@ For more information, check out the [Ogmo 3 homepage](https://ogmo-editor-3.gith
 
 # Getting Started
 
-This project requires Haxe v4.0.0 or later, Node v10+, and various dependencies for each of them.
+This project requires Haxe v4.0.0 or later, Node.js v22.15.0 or later, and various dependencies for each of them.
 
 ### Node
-* Install [Node](https://nodejs.org/)
+* Install a current [Node.js](https://nodejs.org/) release (v22.15.0 or later).
 
 ### Haxe
 * Install [Haxe](https://haxe.org/download/)
@@ -52,6 +52,5 @@ This builds, then packages the App into an executable.
  - Ported to Haxe and extended by [Caleb Cornett](https://twitter.com/thespydog), [Will Blanton](https://twitter.com/x01010111), and [Austin East](https://twitter.com/austinweast)
 
 ## Hubol's notes
-- Node v12.22.9 works fine (some higher versions do not)
 - Haxe version I'm using is 4.2.4
 - Haxelib version is 4.0.2 (Not sure of relationship between haxe-haxelib versions)

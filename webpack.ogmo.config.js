@@ -12,6 +12,12 @@ module.exports = (env, argv) => {
       filename: 'ogmo.js',
       path: dist
     },
+    resolve: {
+      alias: {
+        // cross-spawn only uses this fallback on Node versions below the supported range.
+        'spawn-sync': false
+      }
+    },
     module: {
       rules: [
         {
@@ -24,11 +30,19 @@ module.exports = (env, argv) => {
         },
         {
           test: /\.(png|jpg|gif)$/,
-          use: 'file-loader'
+          type: 'javascript/auto',
+          use: {
+            loader: 'file-loader',
+            options: { esModule: false }
+          }
         },
         {
           test: /\.(woff|woff2|eot|ttf|otf)$/,
-          use: 'file-loader'
+          type: 'javascript/auto',
+          use: {
+            loader: 'file-loader',
+            options: { esModule: false }
+          }
         },
         {
           test:/\.(s*)css$/,
@@ -42,15 +56,21 @@ module.exports = (env, argv) => {
     },
     devtool: 'source-map',
     devServer: {
-      contentBase: dist,
-      overlay: true,
-      hot: true,
-      stats: {
-        colors: true,
-        chunks: false,
-        children: false
+      static: {
+        directory: dist
       },
-      before() {
+      client: {
+        overlay: true
+      },
+      hot: true,
+      devMiddleware: {
+        stats: {
+          colors: true,
+          chunks: false,
+          children: false
+        }
+      },
+      setupMiddlewares(middlewares) {
         spawn(
           'electron',
           [dist],
@@ -58,6 +78,7 @@ module.exports = (env, argv) => {
         )
         .on('close', code => process.exit(0))
         .on('error', spawnError => console.error(spawnError))
+        return middlewares;
       }
     }
   }
