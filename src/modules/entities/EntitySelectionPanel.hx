@@ -51,7 +51,8 @@ class EntitySelectionPanel extends SidePanel
 	override public function refresh()
 	{
 		var ent_layer = layerEditor.layer;
-		var sel = ent_layer.entities.getGroup(layerEditor.selection);
+		var allSelected = ent_layer.entities.getGroup(layerEditor.selection);
+		var sel = ent_layer.entities.getEditableGroup(layerEditor.selection);
 
 		// list of entities
 		{
@@ -60,7 +61,7 @@ class EntitySelectionPanel extends SidePanel
 			//Sort entities into groups by template
 			var groups:Map<String, Array<Entity>> = new Map();
 			var count = 0;
-			for (entity in sel)
+			for (entity in allSelected)
 			{
 				var t = entity.template;
 				if (groups[t.exportID] == null)
@@ -102,9 +103,9 @@ class EntitySelectionPanel extends SidePanel
 		{
 			entityId.empty();
 
-			if (sel.length == 1) 
+			if (allSelected.length == 1)
 			{
-				var entity = sel[0];
+				var entity = allSelected[0];
 				entityId.append(new JQuery('<div>Id - ${entity.id}</div>'));
 			}
 		}
@@ -113,7 +114,7 @@ class EntitySelectionPanel extends SidePanel
 		{
 			properties.empty();
 			
-			if (sel.length > 0)
+			if (sel.length > 0 && !ent_layer.locked)
 			{
 				var entity = sel[0];
 
@@ -256,7 +257,7 @@ class EntitySelectionPanel extends SidePanel
 		{
 			values.empty();
 
-			if (sel.length > 0)
+			if (sel.length > 0 && !ent_layer.locked)
 			{
 				// loop through all the values of the first entity
 				var entity = sel[0];

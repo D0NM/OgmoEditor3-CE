@@ -30,6 +30,7 @@ class LayersPanel extends SidePanel
 		{
 			if (EDITOR.level.currentLayerID == i) buttons[i].selected();
 			else buttons[i].notSelected();
+			buttons[i].updateLockIcon(EDITOR.level.layers[i].locked);
 		}
 	}
 }

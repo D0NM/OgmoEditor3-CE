@@ -3,6 +3,7 @@ package level.editor;
 import project.data.LayerTemplate;
 import level.data.Layer;
 import level.editor.ui.SidePanel;
+import util.Vector;
 
 class LayerEditor
 {
@@ -82,6 +83,8 @@ class LayerEditor
 	public function keyRelease(key:Int):Void {}
 
 	public function keyRepeat(key:Int):Void {}
+
+	public function onRightClick(pos:Vector):Bool return false;
 
 	function set_visible(newVisible)
 	{

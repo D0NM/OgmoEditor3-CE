@@ -12,7 +12,8 @@ class EntityRotateTool extends EntityTool
 
 	override public function onMouseDown(pos:Vector)
 	{
-		entities = layer.entities.getGroup(layerEditor.selection);
+		if (layer.locked) return;
+		entities = layer.entities.getEditableGroup(layerEditor.selection);
 		if (entities.length == 0) return;
 		origin = new Vector();
 		for (entity in entities)
@@ -60,8 +61,9 @@ class EntityRotateTool extends EntityTool
 
 	override public function onRightDown(pos:Vector)
 	{
+		if (layer.locked) return;
 		var changed = false;
-		for (entity in layer.entities.getGroup(layerEditor.selection)) if (entity.rotation != 0)
+		for (entity in layer.entities.getEditableGroup(layerEditor.selection)) if (entity.rotation != 0)
 		{
 			if (!changed)
 			{

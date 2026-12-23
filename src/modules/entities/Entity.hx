@@ -26,6 +26,7 @@ class Entity implements ITintable
 	public var rotation:Float;
 	public var flippedX:Bool;
 	public var flippedY:Bool;
+	public var locked:Bool = false;
 	public var color:Color;
 	public var nodes:Array<Vector>;
 	public var values:Array<Value>;
@@ -81,6 +82,7 @@ class Entity implements ITintable
 		e.tint = template.tintable.loadObjectTint(data);
 		e.flippedX = Imports.bool(data.flippedX, false);
 		e.flippedY = Imports.bool(data.flippedY, false);
+		e.locked = Imports.bool(data.locked, false);
 		e.color = Imports.color(data.color, false, template.color);
 		e.nodes = Imports.nodes(data);
 		e.values = Imports.values(data, template.values);
@@ -106,6 +108,7 @@ class Entity implements ITintable
 		if (template.rotatable) data.rotation = OGMO.project.anglesRadians ? rotation * Calc.DTR : rotation;
 		if (template.canFlipX) data.flippedX = flippedX;
 		if (template.canFlipY) data.flippedY = flippedY;
+		if (locked) data.locked = true;
 		if (template.canSetColor) data.color = Export.color(color, true);
 		if (template.hasUid) {
 			if (this.uid == null)
@@ -133,6 +136,7 @@ class Entity implements ITintable
 		e.rotation = rotation;
 		e.flippedX = flippedX;
 		e.flippedY = flippedY;
+		e.locked = locked;
 		e.color = color;
 		e.tint = tint == null ? null : tint.clone();
 		e.nodes = [for (node in nodes) node.clone()];

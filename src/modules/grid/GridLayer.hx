@@ -119,7 +119,7 @@ class GridLayer extends GLayer<GridLayerTemplate>
 	override function clone(): GridLayer
 	{
 			var g = new GridLayer(level, id);
-			g.offset = offset.clone();
+			copyBaseState(g);
 			g.data = Calc.cloneArray2D(data);
 			return g;
 	}

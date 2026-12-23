@@ -6,13 +6,10 @@ class EntityCreateTool extends EntityTool
 	public var canPreview:Bool;
 	public var previewAt:Vector = new Vector();
 	public var created:Entity = null;
-	public var deleting:Bool = false;
-	public var firstDelete:Bool = false;
-	public var lastDeletePos:Vector = new Vector();
 
 	override public function drawOverlay()
 	{
-		if (layerEditor.brushTemplate != null && created == null && !deleting && canPreview) 
+		if (layerEditor.brushTemplate != null && created == null && canPreview)
 			layerEditor.brushTemplate.drawPreview(previewAt);
 	}
 
@@ -21,9 +18,7 @@ class EntityCreateTool extends EntityTool
 
 	override public function onMouseDown(pos:Vector)
 	{
-		deleting = false;
-
-		if (layerEditor.brushTemplate == null) return;
+		if (layer.locked || layerEditor.brushTemplate == null) return;
 		snap(pos);
 
 		EDITOR.level.store("create entity");
@@ -45,35 +40,6 @@ class EntityCreateTool extends EntityTool
 		if (!OGMO.shift) EDITOR.toolBelt.setTool(0);
 	}
 
-	override public function onRightDown(pos:Vector)
-	{
-		created = null;
-		deleting = true;
-		lastDeletePos = pos;
-		EDITOR.locked = true;
-
-		doDelete(pos);
-	}
-
-	override public function onRightUp(pos:Vector)
-	{
-		deleting = false;
-		EDITOR.locked = false;
-	}
-
-	public function doDelete(pos:Vector)
-	{
-		var hit = layer.entities.getAt(pos);
-		if (hit.length == 0) return;
-		if (!firstDelete)
-		{
-			firstDelete = true;
-			EDITOR.level.store("delete entities");
-		}
-		layer.entities.removeList(hit);
-		EDITOR.dirty();
-	}
-
 	override public function onMouseMove(pos:Vector)
 	{
 		if (created != null)
@@ -85,13 +51,7 @@ class EntityCreateTool extends EntityTool
 			created.updateMatrix();
 			EDITOR.dirty();
 		}
-		else if (deleting)
-		{
-			if (pos.equals(lastDeletePos)) return;
-			pos.clone(lastDeletePos);
-			doDelete(pos);
-		}
-		else if (layerEditor.brushTemplate != null && !pos.equals(previewAt))
+		else if (!layer.locked && layerEditor.brushTemplate != null && !pos.equals(previewAt))
 		{
 			snap(pos);
 

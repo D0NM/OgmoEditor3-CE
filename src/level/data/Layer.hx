@@ -10,6 +10,7 @@ class Layer
 	public var level:Level;
 	public var id:Int;
 	public var offset:Vector;
+	public var locked:Bool = false;
 	public var rawTemplate(get, never):LayerTemplate;
 	public var gridCellsX(get, never):Int;
 	public var gridCellsY(get, never):Int;
@@ -52,6 +53,7 @@ class Layer
 		this.rawTemplate.gridSize.saveInto(data, "gridCellWidth", "gridCellHeight");
 		data.gridCellsX = gridCellsX + (leftoverX > 0 ? 1 : 0);
 		data.gridCellsY = gridCellsY + (leftoverY > 0 ? 1 : 0);
+		if (locked) data.locked = true;
 
 		return data;
 	}
@@ -59,6 +61,13 @@ class Layer
 	public function load(data: Dynamic):Void
 	{
 		offset = Imports.vector(data, "offsetX", "offsetY");
+		locked = Imports.bool(data.locked, false);
+	}
+
+	public function copyBaseState(target:Layer):Void
+	{
+		target.offset = offset.clone();
+		target.locked = locked;
 	}
 
 	/*

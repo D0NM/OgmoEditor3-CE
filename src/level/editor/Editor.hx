@@ -116,12 +116,13 @@ class Editor
 
 						if (e.which == Keys.MouseLeft)
 						{
-							if (!EDITOR.handles.onMouseDown(pos) && EDITOR.toolBelt.current != null)
+							if (!EDITOR.level.currentLayer.locked && !EDITOR.handles.onMouseDown(pos) && EDITOR.toolBelt.current != null)
 								EDITOR.toolBelt.current.onMouseDown(pos);
 						}
 						else if (e.which == Keys.MouseRight)
 						{
-							if (!EDITOR.handles.onRightDown(pos) && EDITOR.toolBelt.current != null)
+							var handled = EDITOR.currentLayerEditor != null && EDITOR.currentLayerEditor.onRightClick(pos);
+							if (!handled && !EDITOR.level.currentLayer.locked && !EDITOR.handles.onRightDown(pos) && EDITOR.toolBelt.current != null)
 								EDITOR.toolBelt.current.onRightDown(pos);
 						}
 					}
@@ -143,12 +144,12 @@ class Editor
 
 						if (e.which == Keys.MouseLeft)
 						{
-							if (!EDITOR.handles.onMouseUp(pos) && EDITOR.toolBelt.current != null)
+							if (!EDITOR.level.currentLayer.locked && !EDITOR.handles.onMouseUp(pos) && EDITOR.toolBelt.current != null)
 								EDITOR.toolBelt.current.onMouseUp(pos);
 						}
 						else if (e.which == Keys.MouseRight && !EDITOR.handles.resizing)
 						{
-							if (!EDITOR.handles.onRightUp(pos) && EDITOR.toolBelt.current != null)
+							if (!EDITOR.level.currentLayer.locked && !EDITOR.handles.onRightUp(pos) && EDITOR.toolBelt.current != null)
 								EDITOR.toolBelt.current.onRightUp(pos);
 						}
 					}
@@ -327,7 +328,7 @@ class Editor
 			{
 				var n = EDITOR.windowToLevel(pos).round();
 				EDITOR.handles.onMouseMove(n);
-				if (EDITOR.toolBelt.current != null)
+				if (!EDITOR.level.currentLayer.locked && EDITOR.toolBelt.current != null)
 					EDITOR.toolBelt.current.onMouseMove(n);
 			}
 
@@ -565,6 +566,16 @@ class Editor
 		layerEditors[id].visible = !layerEditors[id].visible;
 		EDITOR.dirty();
 		return layerEditors[id].visible;
+	}
+
+	public function toggleLayerLock(id:Int):Bool
+	{
+		var layer = level.layers[id];
+		level.stack.storeFull(false, false, layer.locked ? "unlock layer" : "lock layer");
+		layer.locked = !layer.locked;
+		EDITOR.dirty();
+		layersPanel.refresh();
+		return layer.locked;
 	}
 
 	/*
@@ -880,7 +891,7 @@ class Editor
 
 	function defaultKeyPress(key:Int):Void
 	{
-		if (level != null && currentLayerEditor != null)
+		if (level != null && currentLayerEditor != null && !level.currentLayer.locked)
 		{
 			currentLayerEditor.keyPress(key);
 			if (toolBelt.current != null) toolBelt.current.onKeyPress(key);
@@ -889,7 +900,7 @@ class Editor
 
 	function defaultKeyRepeat(key:Int):Void
 	{
-		if (level != null && currentLayerEditor != null)
+		if (level != null && currentLayerEditor != null && !level.currentLayer.locked)
 		{
 			currentLayerEditor.keyRepeat(key);
 			if (toolBelt.current != null) toolBelt.current.onKeyRepeat(key);

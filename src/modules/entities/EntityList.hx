@@ -80,13 +80,10 @@ class EntityList
 
 	public function removeAndClearGroup(group:EntityGroup)
 	{
-		for (id in group.ids)
+		for (entity in getEditableGroup(group))
 		{
-			var n = indexOf(id);
-			if (n != -1) list.splice(n, 1);
+			remove(entity);
 		}
-
-		group.clear();
 	}
 
 	public function getByID(id:Int):Entity
@@ -121,7 +118,7 @@ class EntityList
 			var n = indexOf(id, last + 1);
 			if (n == -1) continue;
 			last = n;
-			if (list[n].template.hasNodes) ents.push(list[n]);
+			if (!list[n].locked && list[n].template.hasNodes) ents.push(list[n]);
 		}
 
 		return ents;
@@ -162,6 +159,28 @@ class EntityList
 		var hits:Array<Entity> = [];
 		for (ent in list) if (ent.checkPoint(pos)) hits.push(ent);
 		return hits;
+	}
+
+	public function getSmallestAt(pos:Vector):Entity
+	{
+		var smallest:Entity = null;
+		var smallestArea = 0.0;
+		for (entity in list)
+		{
+			if (!entity.checkPoint(pos)) continue;
+			var area = Math.abs(entity.size.x * entity.size.y);
+			if (smallest == null || area < smallestArea)
+			{
+				smallest = entity;
+				smallestArea = area;
+			}
+		}
+		return smallest;
+	}
+
+	public function getEditableGroup(group:EntityGroup):Array<Entity>
+	{
+		return [for (entity in getGroup(group)) if (!entity.locked) entity];
 	}
 
 	public function getRect(rect: Rectangle):Array<Entity>

@@ -92,6 +92,7 @@ class DecalLayer extends GLayer<DecalLayerTemplate>
 	override function clone():DecalLayer
 	{
 		var layer = new DecalLayer(level, id);
+		copyBaseState(layer);
 		for (decal in decals) layer.decals.push(decal.clone(true));
 		return layer;
 	}

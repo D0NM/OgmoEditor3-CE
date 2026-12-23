@@ -7,6 +7,7 @@ import level.editor.ui.SidePanel;
 import rendering.FloatingHTML.FloatingHTMLPropertyDisplay;
 import rendering.FloatingHTML.PositionAlignV;
 import rendering.FloatingHTML.PositionAlignH;
+import util.RightClickMenu;
 
 class EntityNodeID
 {
@@ -79,17 +80,20 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 			},
 			deleteSelection: () -> entities.removeAndClearGroup(selection),
 			tryAddToLayer: (entity) -> {
+				if (this.layer.locked) {
+					return 'Layer ${this.template.name} is locked';
+				}
 				if (!entity.template.allowedOnLayer(this.template)) {
 					return 'Entity ${entity.template.name} is not allowed on layer ${this.template.name}';
 				}
 				entities.add(entity);
 				return null;
 			},
-			getSelection: () -> entities.getGroup(selection),
+			getSelection: () -> entities.getEditableGroup(selection),
 			setSelection: (items) -> selection.set(items),
 			getClipboard: () -> _clipboard,
-			getCanFlip: () -> true,
-			getCanRotate: () -> true,
+			getCanFlip: () -> entities.getEditableGroup(selection).length > 0,
+			getCanRotate: () -> entities.getEditableGroup(selection).length > 0,
 			clone: (entity, gridCellOffsetX, gridCellOffsetY) -> entity.duplicate(
 				layer.nextID(),
 				this.template.gridSize.x * gridCellOffsetX,
@@ -202,6 +206,38 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 		entityTexts.clear();
 	}
 
+	override public function onRightClick(pos:Vector):Bool
+	{
+		var entity = entities.getSmallestAt(pos);
+		if (entity == null) return true;
+
+		selection.set([entity]);
+		selection.changed = true;
+		EDITOR.dirty();
+
+		var menu = new RightClickMenu(OGMO.mouse);
+		menu.addOption(entity.locked ? "Unlock" : "Lock", null, function()
+		{
+			EDITOR.level.store(entity.locked ? "unlock entity" : "lock entity");
+			entity.locked = !entity.locked;
+			selection.changed = true;
+			EDITOR.dirty();
+		});
+		menu.addOption("Unlock All Entities on Current Layer", null, function()
+		{
+			var lockedEntities = [for (entity in entities.list) if (entity.locked) entity];
+			if (lockedEntities.length == 0) return;
+
+			EDITOR.level.store("unlock all entities");
+			for (entity in lockedEntities) entity.locked = false;
+			selection.changed = true;
+			EDITOR.dirty();
+		});
+		menu.addOption("Cancel");
+		menu.open();
+		return true;
+	}
+
 	override function createPalettePanel():SidePanel return new EntityPalettePanel(this);
 	
 	override function createSelectionPanel():SidePanel return new EntitySelectionPanel(this);
@@ -215,7 +251,7 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 
 	override function keyPress(key:Int)
 	{
-		if (EDITOR.locked) return;
+		if (EDITOR.locked || layer.locked) return;
 
 		this.keyboardOperations.onKeyPress(key);
 
@@ -229,7 +265,7 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 				// Swap selected entities' positions with their first nodes
 				if (!OGMO.ctrl || !OGMO.shift || selection.amount <= 0) return;
 				var swapped = false;
-				for (e in entities.getGroup(selection))
+				for (e in entities.getEditableGroup(selection))
 				{
 					if (!swapped)
 					{

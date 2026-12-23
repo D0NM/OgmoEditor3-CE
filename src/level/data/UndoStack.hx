@@ -107,6 +107,7 @@ class UndoStack
 				if (EDITOR.currentLayerEditor.selectionPanel != null)
 					EDITOR.currentLayerEditor.selectionPanel.refresh();
 			}
+			EDITOR.layersPanel.refresh();
 
 			Toast.show(Undo, desc);
 		}
@@ -151,6 +152,7 @@ class UndoStack
 				if (EDITOR.currentLayerEditor.selectionPanel != null)
 					EDITOR.currentLayerEditor.selectionPanel.refresh();
 			}
+			EDITOR.layersPanel.refresh();
 
 			Toast.show(Redo, desc);
 		}

@@ -1,6 +1,8 @@
 package util;
 
 import js.jquery.JQuery;
+import js.jquery.Event;
+import js.Browser;
 
 class RightClickMenu
 {
@@ -9,6 +11,7 @@ class RightClickMenu
 	public var listElement:JQuery;
 	public var onClosedCallback:Void->Void;
 	public var options:Int = 0;
+	var keyupEvent:Event->Void;
 
 	public function new(origin: Vector)
 	{
@@ -49,6 +52,16 @@ class RightClickMenu
 
 		holderElement.append(listElement);
 		new JQuery("body").append(holderElement);
+		keyupEvent = function(e:Event)
+		{
+			if (e.which == Keys.Escape)
+			{
+				e.preventDefault();
+				e.stopPropagation();
+				close();
+			}
+		};
+		new JQuery(Browser.window).on("keyup", keyupEvent);
 
 		var listheight = listElement.outerHeight();
 		listElement.hide();
@@ -62,6 +75,11 @@ class RightClickMenu
 	public function close()
 	{
 		RightClickMenu.instance = null;
+		if (keyupEvent != null)
+		{
+			new JQuery(Browser.window).unbind("keyup", keyupEvent);
+			keyupEvent = null;
+		}
 		holderElement.remove();
 		OGMO.onPopupEnd();
 		if (onClosedCallback != null) onClosedCallback();

@@ -16,7 +16,6 @@ class EntitySelectTool extends EntityTool
 	{
 		if (start.equals(end)) return;
 		if (mode == Select) EDITOR.overlay.drawRect(start.x, start.y, end.x - start.x, end.y - start.y, Color.green.x(0.2));
-		else if (mode == Delete) EDITOR.overlay.drawRect(start.x, start.y, end.x - start.x, end.y - start.y, Color.red.x(0.2));
 	}
 
 	override public function deactivated()
@@ -48,10 +47,12 @@ class EntitySelectTool extends EntityTool
 
 	public function startMove()
 	{
+		if (layer.locked) return;
 		mode = Move;
 		firstChange = false;
 		if (!OGMO.ctrl) layer.snapToGrid(start, start);
-		entities = layer.entities.getGroup(layerEditor.selection);
+		entities = layer.entities.getEditableGroup(layerEditor.selection);
+		if (entities.length == 0) mode = None;
 	}
 
 	override public function onMouseUp(pos:Vector)
@@ -79,7 +80,7 @@ class EntitySelectTool extends EntityTool
 
 	override public function onMouseMove(pos:Vector)
 	{
-		if (mode == Select || mode == Delete)
+		if (mode == Select)
 		{
 			pos.clone(end);
 			EDITOR.dirty();
@@ -115,29 +116,9 @@ class EntitySelectTool extends EntityTool
 		}
 	}
 
-	override public function onRightDown(pos:Vector)
-	{
-		pos.clone(start);
-		pos.clone(end);
-		mode = Delete;
-	}
+	override public function onRightDown(pos:Vector) {}
 
-	override public function onRightUp(pos:Vector)
-	{
-		if (mode != Delete) return;
-		pos.clone(end);
-		var hit:Array<Entity>;
-		if (start.equals(end)) hit = layer.entities.getAt(start);
-		else hit = layer.entities.getRect(Rectangle.fromPoints(start, end));
-		if (hit.length > 0)
-		{
-			EDITOR.level.store('delete entities');
-			layer.entities.removeList(hit);
-		}
-		mode = None;
-		layerEditor.selection.changed = true;
-		EDITOR.dirty();
-	}
+	override public function onRightUp(pos:Vector) {}
 
 	override public function getIcon():String return 'entity-selection';
 	override public function getName():String return 'Select';

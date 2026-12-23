@@ -337,7 +337,7 @@ class TileLayer extends GLayer<TileLayerTemplate>
 	override function clone(): TileLayer
 	{
 		var t = new TileLayer(level, id);
-		t.offset = offset.clone();
+		copyBaseState(t);
 		t.tileset = tileset;
 
 		var deepCopy = Calc.createArray2D(gridCellsX, gridCellsY, new TileData());

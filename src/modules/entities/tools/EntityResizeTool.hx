@@ -23,7 +23,8 @@ class EntityResizeTool extends EntityTool
 
 	override public function onMouseDown(pos:Vector)
 	{
-		entities = layer.entities.getGroup(layerEditor.selection);
+		if (layer.locked) return;
+		entities = layer.entities.getEditableGroup(layerEditor.selection);
 
 		if (entities.length == 0) return;
 		pos.clone(mousePos);
@@ -61,7 +62,8 @@ class EntityResizeTool extends EntityTool
 	override public function onRightDown(pos:Vector)
 	{
 		var changed = false;
-		for (entity in layer.entities.getGroup(layerEditor.selection)) if (!entity.size.equals(entity.template.size))
+		if (layer.locked) return;
+		for (entity in layer.entities.getEditableGroup(layerEditor.selection)) if (!entity.size.equals(entity.template.size))
 		{
 			if (!changed)
 			{
