@@ -145,6 +145,7 @@ class EntitySelectionPanel extends SidePanel
 		// entity properties
 		{
 			properties.empty();
+			properties.removeClass("lockedEntityFields");
 			
 			if (allSelected.length > 0)
 			{
@@ -291,6 +292,7 @@ class EntitySelectionPanel extends SidePanel
 		// entity values
 		{
 			values.empty();
+			values.removeClass("lockedEntityFields");
 
 			if (allSelected.length > 0)
 			{

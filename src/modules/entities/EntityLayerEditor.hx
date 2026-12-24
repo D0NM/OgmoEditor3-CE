@@ -208,6 +208,12 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 
 	override public function onRightClick(pos:Vector):Bool
 	{
+		for (entity in entities.list)
+		{
+			if (!entity.locked && entity.template.hasNodes && entity.getNodeAt(pos) != null)
+				return false;
+		}
+
 		var entity = entities.getSmallestAt(pos);
 		if (entity == null) return true;
 
