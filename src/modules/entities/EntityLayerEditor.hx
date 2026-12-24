@@ -216,6 +216,9 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 		EDITOR.dirty();
 
 		var menu = new RightClickMenu(OGMO.mouse);
+		menu.addOption("Cut", null, keyboardOperations.cut);
+		menu.addOption("Paste", null, keyboardOperations.paste);
+		menu.addOption("Duplicate", null, keyboardOperations.duplicate);
 		menu.addOption(entity.locked ? "Unlock" : "Lock", null, function()
 		{
 			EDITOR.level.store(entity.locked ? "unlock entity" : "lock entity");
@@ -223,6 +226,7 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 			selection.changed = true;
 			EDITOR.dirty();
 		});
+		menu.addOption("Set Minimal Unique ID", null, setSelectedEntitiesToMinimalUniqueIDs);
 		menu.addOption("Unlock All Entities on Current Layer", null, function()
 		{
 			var lockedEntities = [for (entity in entities.list) if (entity.locked) entity];
@@ -236,6 +240,53 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 		menu.addOption("Cancel");
 		menu.open();
 		return true;
+	}
+
+	public function setSelectedEntitiesLocked(locked:Bool):Void
+	{
+		var selected = entities.getGroup(selection);
+		if (selected.length == 0) return;
+		EDITOR.level.store(locked ? "lock entity(s)" : "unlock entity(s)");
+		for (entity in selected) entity.locked = locked;
+		selection.changed = true;
+		EDITOR.dirty();
+	}
+
+	public function setSelectedEntitiesToMinimalUniqueIDs():Void
+	{
+		var selected = entities.getGroup(selection);
+		if (selected.length == 0) return;
+
+		EDITOR.level.store("set minimal unique entity IDs");
+		var assigned = new Map<String, Map<Int, Bool>>();
+		for (templateEntity in selected)
+		{
+			var templateKey = templateEntity.template.exportID;
+			var used = new Map<Int, Bool>();
+			for (levelLayer in EDITOR.level.layers)
+			{
+				if (Std.is(levelLayer, EntityLayer))
+				{
+					var entityLayer = cast(levelLayer, EntityLayer);
+					for (entity in entityLayer.entities.list)
+					{
+						if (entity.template == templateEntity.template && selected.indexOf(entity) == -1)
+							used.set(entity.id, true);
+					}
+				}
+			}
+			if (assigned.exists(templateKey))
+				for (id in assigned.get(templateKey).keys()) used.set(id, true);
+
+			var id = 0;
+			while (used.exists(id)) id++;
+			templateEntity.id = id;
+			used.set(id, true);
+			if (!assigned.exists(templateKey)) assigned.set(templateKey, new Map<Int, Bool>());
+			assigned.get(templateKey).set(id, true);
+		}
+		selection.changed = true;
+		EDITOR.dirty();
 	}
 
 	override function createPalettePanel():SidePanel return new EntityPalettePanel(this);

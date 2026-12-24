@@ -52,7 +52,6 @@ class EntitySelectionPanel extends SidePanel
 	{
 		var ent_layer = layerEditor.layer;
 		var allSelected = ent_layer.entities.getGroup(layerEditor.selection);
-		var sel = ent_layer.entities.getEditableGroup(layerEditor.selection);
 
 		// list of entities
 		{
@@ -106,7 +105,38 @@ class EntitySelectionPanel extends SidePanel
 			if (allSelected.length == 1)
 			{
 				var entity = allSelected[0];
-				entityId.append(new JQuery('<div>Id - ${entity.id}</div>'));
+				var idField = new JQuery('<input type="number" class="entityIdField">');
+				idField.val(Std.string(entity.id));
+				if (entity.locked) idField.prop("disabled", true);
+				idField.on("change", function(e)
+				{
+					var requested = Std.parseInt(Std.string(idField.val()));
+					if (requested == null) requested = entity.id;
+					var used = new Map<Int, Bool>();
+					for (levelLayer in EDITOR.level.layers)
+					{
+						if (Std.is(levelLayer, EntityLayer))
+						{
+							var entityLayer = cast(levelLayer, EntityLayer);
+							for (other in entityLayer.entities.list)
+							{
+								if (other != entity && other.template == entity.template)
+									used.set(other.id, true);
+							}
+						}
+					}
+					var uniqueId = requested;
+					if (used.exists(uniqueId))
+					{
+						uniqueId = 0;
+						while (used.exists(uniqueId)) uniqueId++;
+					}
+					entity.id = uniqueId;
+					idField.val(Std.string(uniqueId));
+					EDITOR.level.unsavedChanges = true;
+					EDITOR.dirty();
+				});
+				entityId.append(new JQuery('<span>Id - </span>').append(idField));
 			}
 		}
 
@@ -114,9 +144,9 @@ class EntitySelectionPanel extends SidePanel
 		{
 			properties.empty();
 			
-			if (sel.length > 0 && !ent_layer.locked)
+			if (allSelected.length > 0)
 			{
-				var entity = sel[0];
+				var entity = allSelected[0];
 
 				var entityPos = Fields.createVector(entity.position);
 				entityPos.find(".vecX").on('change keydown paste input', function(e) {
@@ -125,7 +155,7 @@ class EntitySelectionPanel extends SidePanel
 					{
 						EDITOR.level.store("Changed Entity X Position from '" + entity.position.x + "'  to '" + pos.x + "'");
 
-						for (entity in sel) {
+						for (entity in allSelected) {
 							var diff = entity.position.x - pos.x;
 							entity.move(new Vector(-diff, 0));
 						}
@@ -140,7 +170,7 @@ class EntitySelectionPanel extends SidePanel
 					{
 						EDITOR.level.store("Changed Entity Y Position from '" + entity.position.y + "'  to '" + pos.y + "'");
 
-						for (entity in sel) {
+						for (entity in allSelected) {
 							var diff = entity.position.y - pos.y;
 							entity.move(new Vector(0, -diff));
 						}
@@ -158,7 +188,7 @@ class EntitySelectionPanel extends SidePanel
 				var showFlipX = true;
 				var showFlipY = true;
 				var tintables: Array<ITintable> = [];
-				for (entity in sel)
+				for (entity in allSelected)
 				{
 					if (showRot && !entity.template.rotatable) showRot = false;
 					if (showWidth && !entity.template.resizeableX) showWidth = false;
@@ -177,7 +207,7 @@ class EntitySelectionPanel extends SidePanel
 						{
 							EDITOR.level.store("Changed Entity Rotation from '" + entity.rotation + "'  to '" + rot + "'");
 
-							for (entity in sel) {
+							for (entity in allSelected) {
 								entity.rotation = Calc.snap(rot, 360 / entity.template.rotationDegrees);
 								entity.updateMatrix();
 							}
@@ -198,7 +228,7 @@ class EntitySelectionPanel extends SidePanel
 						{
 							EDITOR.level.store("Changed Entity Rotation from '" + entity.size.x + "'  to '" + width + "'");
 
-							for (entity in sel) {
+							for (entity in allSelected) {
 								var diff = width - entity.size.x;
 								entity.anchorSize();
 								entity.resize(new Vector(diff,0));
@@ -220,7 +250,7 @@ class EntitySelectionPanel extends SidePanel
 						{
 							EDITOR.level.store("Changed Entity Rotation from '" + entity.size.y + "'  to '" + height + "'");
 
-							for (entity in sel) {
+							for (entity in allSelected) {
 								var diff = height - entity.size.y;
 								entity.anchorSize();
 								entity.resize(new Vector(0, diff));
@@ -250,6 +280,9 @@ class EntitySelectionPanel extends SidePanel
 				if (tintables.length > 0) {
 					new TintableObjectField(properties, tintables);
 				}
+
+				if (ent_layer.locked || allSelected[0].locked)
+					properties.addClass("lockedEntityFields").find("input, textarea, select").prop("disabled", true);
 			}
 		}
 
@@ -257,10 +290,10 @@ class EntitySelectionPanel extends SidePanel
 		{
 			values.empty();
 
-			if (sel.length > 0 && !ent_layer.locked)
+			if (allSelected.length > 0)
 			{
 				// loop through all the values of the first entity
-				var entity = sel[0];
+				var entity = allSelected[0];
 				for (value in entity.values)
 				{
 					var values:Array<Value> = [];
@@ -271,9 +304,9 @@ class EntitySelectionPanel extends SidePanel
 					// check if each other entity in the selection has a matching value
 					var hasMatch = true;
 					var j = 1;
-					while (j < sel.length && hasMatch)
+					while (j < allSelected.length && hasMatch)
 					{
-						var nextEntity = sel[j];
+						var nextEntity = allSelected[j];
 						var found = false;
 						var k = 0;
 						while (k < nextEntity.values.length && !found)
@@ -300,6 +333,8 @@ class EntitySelectionPanel extends SidePanel
 						editor.display(this.values);
 					}
 				}
+				if (ent_layer.locked || allSelected[0].locked)
+					values.addClass("lockedEntityFields").find("input, textarea, select").prop("disabled", true);
 			}
 		}
 	}

@@ -86,6 +86,18 @@ class Ogmo
 		//Events
 		new JQuery(Browser.window).keydown(function (e:Dynamic)
 		{
+			if (e.which == Keys.S && ogmo.ctrl && editor.active)
+			{
+				e.preventDefault();
+				if (!keyCheckMap[e.which])
+				{
+					keyPressMap[e.which] = true;
+					keyCheckMap[e.which] = true;
+					editor.keyPress(e.which);
+				}
+				keyRepeat(e.which);
+				return;
+			}
 			if (!popupMode && !inputFocused)
 			{
 				if (!keyCheckMap[e.which])
@@ -143,6 +155,24 @@ class Ogmo
 				case AppMenu.IPC_MSG_HELP_CONTROLS:
 					Popup.open("Controls", "sliders", Controls.getPopupHTML(), [], null, false);
 					Controls.setupJQuery();
+				case AppMenu.IPC_MSG_PROJECT_PROPERTIES:
+					OGMO.gotoProjectPage();
+				case AppMenu.IPC_MSG_LEVEL_PROPERTIES:
+					if (EDITOR.level != null) Popup.openLevelProperties(EDITOR.level);
+				case AppMenu.IPC_MSG_LAYER_LOCK:
+					if (EDITOR.level != null) EDITOR.toggleLayerLock(EDITOR.level.currentLayerID);
+				case AppMenu.IPC_MSG_ENTITY_CUT:
+					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_CUT);
+				case AppMenu.IPC_MSG_ENTITY_PASTE:
+					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_PASTE);
+				case AppMenu.IPC_MSG_ENTITY_DUPLICATE:
+					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_DUPLICATE);
+				case AppMenu.IPC_MSG_ENTITY_LOCK:
+					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_LOCK);
+				case AppMenu.IPC_MSG_ENTITY_UNLOCK:
+					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_UNLOCK);
+				case AppMenu.IPC_MSG_ENTITY_MIN_ID:
+					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_MIN_ID);
 			}
 		});
 
@@ -268,6 +298,27 @@ class Ogmo
 			case Keys.Tilde:
 				ElectronRemote.getCurrentWindow().webContents.toggleDevTools();
 				return;
+		}
+	}
+
+	function handleEntityMenuAction(action:String):Void
+	{
+		if (!Std.is(EDITOR.currentLayerEditor, modules.entities.EntityLayerEditor)) return;
+		var entityEditor = cast(EDITOR.currentLayerEditor, modules.entities.EntityLayerEditor);
+		switch (action)
+		{
+			case AppMenu.IPC_MSG_ENTITY_CUT:
+				entityEditor.keyboardOperations.cut();
+			case AppMenu.IPC_MSG_ENTITY_PASTE:
+				entityEditor.keyboardOperations.paste();
+			case AppMenu.IPC_MSG_ENTITY_DUPLICATE:
+				entityEditor.keyboardOperations.duplicate();
+			case AppMenu.IPC_MSG_ENTITY_LOCK:
+				entityEditor.setSelectedEntitiesLocked(true);
+			case AppMenu.IPC_MSG_ENTITY_UNLOCK:
+				entityEditor.setSelectedEntitiesLocked(false);
+			case AppMenu.IPC_MSG_ENTITY_MIN_ID:
+				entityEditor.setSelectedEntitiesToMinimalUniqueIDs();
 		}
 	}
 

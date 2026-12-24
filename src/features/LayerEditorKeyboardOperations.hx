@@ -34,6 +34,18 @@ class LayerEditorKeyboardOperations<TLayerItem:LayerItemCommon> {
         this._ctx = ctx;
     }
 
+    public function cut() {
+        this._cutSelectionToClipboard();
+    }
+
+    public function paste() {
+        this._pasteFromClipboard();
+    }
+
+    public function duplicate() {
+        this._duplicateSelection();
+    }
+
     static final _east = new Vector(1, 0);
     static final _west = new Vector(-1, 0);
     static final _south = new Vector(0, 1);

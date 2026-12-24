@@ -442,6 +442,12 @@
     }
 }
 
+.lockedEntityFields
+{
+    opacity: 0.55;
+    pointer-events: none;
+}
+
 .valueEditors
 {
 	flex: 1 1;

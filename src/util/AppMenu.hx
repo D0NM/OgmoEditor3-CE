@@ -17,6 +17,15 @@ class AppMenu
 	public static inline var IPC_CHANNEL = "appmenu";
 	public static inline var IPC_MSG_HELP_ABOUT = "help_about";
 	public static inline var IPC_MSG_HELP_CONTROLS = "help_controls";
+	public static inline var IPC_MSG_ENTITY_CUT = "entity_cut";
+	public static inline var IPC_MSG_ENTITY_PASTE = "entity_paste";
+	public static inline var IPC_MSG_ENTITY_DUPLICATE = "entity_duplicate";
+	public static inline var IPC_MSG_ENTITY_LOCK = "entity_lock";
+	public static inline var IPC_MSG_ENTITY_UNLOCK = "entity_unlock";
+	public static inline var IPC_MSG_ENTITY_MIN_ID = "entity_min_id";
+	public static inline var IPC_MSG_PROJECT_PROPERTIES = "project_properties";
+	public static inline var IPC_MSG_LEVEL_PROPERTIES = "level_properties";
+	public static inline var IPC_MSG_LAYER_LOCK = "layer_lock";
 
 	public static function build() 
 	{
@@ -63,6 +72,35 @@ class AppMenu
 				{ label: 'Copy', accelerator: 'CmdOrCtrl+C', role: 'copy' },
 				{ label: 'Paste', accelerator: 'CmdOrCtrl+V', role: 'paste' },
 				{ label: 'Select All', accelerator: 'CmdOrCtrl+A', role: 'selectall' }
+			]
+		});
+
+		template.push({
+			label: 'Entities',
+			submenu: [
+				{ label: 'Cut', accelerator: 'CmdOrCtrl+X', click: sendMsg.bind(IPC_MSG_ENTITY_CUT) },
+				{ label: 'Paste', accelerator: 'CmdOrCtrl+V', click: sendMsg.bind(IPC_MSG_ENTITY_PASTE) },
+				{ label: 'Duplicate', accelerator: 'CmdOrCtrl+D', click: sendMsg.bind(IPC_MSG_ENTITY_DUPLICATE) },
+				{ type: 'separator' },
+				{ label: 'Lock', click: sendMsg.bind(IPC_MSG_ENTITY_LOCK) },
+				{ label: 'Unlock', click: sendMsg.bind(IPC_MSG_ENTITY_UNLOCK) },
+				{ label: 'Set Minimal Unique IDs', click: sendMsg.bind(IPC_MSG_ENTITY_MIN_ID) }
+			]
+		});
+
+		template.push({
+			label: 'Project',
+			submenu: [
+				{ label: 'Properties', click: sendMsg.bind(IPC_MSG_PROJECT_PROPERTIES) }
+			]
+		});
+
+		template.push({
+			label: 'Layer',
+			submenu: [
+				{ label: 'Properties', click: sendMsg.bind(IPC_MSG_LEVEL_PROPERTIES) },
+				{ type: 'separator' },
+				{ label: 'Lock / Unlock', click: sendMsg.bind(IPC_MSG_LAYER_LOCK) }
 			]
 		});
 
