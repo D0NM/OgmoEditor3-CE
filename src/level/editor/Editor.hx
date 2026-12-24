@@ -573,6 +573,11 @@ class Editor
 		var layer = level.layers[id];
 		level.stack.storeFull(false, false, layer.locked ? "unlock layer" : "lock layer");
 		layer.locked = !layer.locked;
+		if (layer.locked && Std.is(layerEditors[id], modules.entities.EntityLayerEditor))
+		{
+			var entityEditor = cast(layerEditors[id], modules.entities.EntityLayerEditor);
+			entityEditor.selection.clear();
+		}
 		EDITOR.dirty();
 		layersPanel.refresh();
 		return layer.locked;
