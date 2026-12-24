@@ -132,6 +132,8 @@ class EntitySelectionPanel extends SidePanel
 						while (used.exists(uniqueId)) uniqueId++;
 					}
 					entity.id = uniqueId;
+					ent_layer.entities.resort();
+					layerEditor.selection.set([entity]);
 					idField.val(Std.string(uniqueId));
 					EDITOR.level.unsavedChanges = true;
 					EDITOR.dirty();

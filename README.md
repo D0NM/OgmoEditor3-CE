@@ -52,6 +52,7 @@ This builds the app and creates a Windows NSIS installer executable in `dist`. N
  - Created by [Maddy Thorson](https://twitter.com/MaddyThorson) and [Noel Berry](https://twitter.com/noelfb)
  - Icons & Logo by [Kyle Pulver](https://twitter.com/kylepulver)
  - Ported to Haxe and extended by [Caleb Cornett](https://twitter.com/thespydog), [Will Blanton](https://twitter.com/x01010111), and [Austin East](https://twitter.com/austinweast)
+ - Contributions by [Mikhail Bratus](https://github.com/D0NM) and [Thomas Goldstein](https://github.com/thomasgoldstein)
 
 ## Hubol's notes
 - Haxe version I'm using is 4.2.4

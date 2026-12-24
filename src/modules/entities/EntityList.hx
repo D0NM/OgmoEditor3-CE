@@ -48,6 +48,11 @@ class EntityList
 		list.sort(sorter);
 	}
 
+	public function resort():Void
+	{
+		list.sort(sorter);
+	}
+
 	public function clear()
 	{
 		list = [];

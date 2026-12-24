@@ -1,6 +1,7 @@
 package modules.entities.tools;
 
 import modules.entities.EntityLayerEditor.EntityNodeID;
+import util.RightClickMenu;
 
 class LineProjectionData
 {
@@ -211,15 +212,21 @@ class EntityNodeTool extends EntityTool
 		// delete them
 		if (nodes.length > 0)
 		{
-			EDITOR.level.store("deleted node");
-			for (n in nodes)
+			var menu = new RightClickMenu(OGMO.mouse);
+			menu.addOption("Delete", null, function()
 			{
-				var entity:Entity = n.entity;
-				for (j in 0...entity.nodes.length) if (entity.nodes[j] == n.node) entity.nodes.splice(j, 1); // TODO - dunno if comparison will work here, might do `equals()`? -01010111
-			}
+				EDITOR.level.store("deleted node");
+				for (n in nodes)
+				{
+					var entity:Entity = n.entity;
+					for (j in 0...entity.nodes.length) if (entity.nodes[j] == n.node) entity.nodes.splice(j, 1);
+				}
 
-			layerEditor.hoveredNode.set(EntityNodeID.ENTITY_NONE_ID);
-			EDITOR.dirty();
+				layerEditor.hoveredNode.set(EntityNodeID.ENTITY_NONE_ID);
+				EDITOR.dirty();
+			});
+			menu.addOption("Cancel");
+			menu.open();
 		}
 	}
 

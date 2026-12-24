@@ -112,6 +112,11 @@ class FileSystem
 		Fs.writeFileSync(path, data);
 	}
 
+	public static function saveBuffer(data:Buffer, path:String)
+	{
+		Fs.writeFileSync(path, data);
+	}
+
 	public static function saveRGBAToPNG(data:Uint8Array, width:Int, height:Int):Buffer
 	{
 		var canvas = Browser.document.createCanvasElement();

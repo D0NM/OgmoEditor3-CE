@@ -38,6 +38,10 @@ class LayerEditorKeyboardOperations<TLayerItem:LayerItemCommon> {
         this._cutSelectionToClipboard();
     }
 
+    public function copy() {
+        this._setClipboardToSelection();
+    }
+
     public function paste() {
         this._pasteFromClipboard();
     }

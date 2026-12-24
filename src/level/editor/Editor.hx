@@ -646,7 +646,7 @@ class Editor
 			if (this.saveLevelAsImageCallback == null) {
 				var path = FileSystem.chooseSaveFile("Level as image", [{ name: "Image", extensions: ["png"]}], level.displayNameNoExtension + ".png");
 				if (path.length > 0) {
-					FileSystem.saveString(png.toString(), path);
+					FileSystem.saveBuffer(png, path);
 				}
 			}
 			else {

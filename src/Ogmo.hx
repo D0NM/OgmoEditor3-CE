@@ -156,13 +156,29 @@ class Ogmo
 					Popup.open("Controls", "sliders", Controls.getPopupHTML(), [], null, false);
 					Controls.setupJQuery();
 				case AppMenu.IPC_MSG_PROJECT_PROPERTIES:
-					OGMO.gotoProjectPage();
+					EDITOR.setState();
+					EDITOR.levelManager.closeAll(function ()
+					{
+						OGMO.gotoProjectPage();
+					});
 				case AppMenu.IPC_MSG_LEVEL_PROPERTIES:
 					if (EDITOR.level != null) Popup.openLevelProperties(EDITOR.level);
+				case AppMenu.IPC_MSG_LEVEL_SAVE_IMAGE:
+					if (EDITOR.level != null) EDITOR.saveLevelAsImage();
 				case AppMenu.IPC_MSG_LAYER_LOCK:
 					if (EDITOR.level != null) EDITOR.toggleLayerLock(EDITOR.level.currentLayerID);
+				case AppMenu.IPC_MSG_LAYER_VISIBILITY:
+					if (EDITOR.level != null) EDITOR.toggleLayerVisibility(EDITOR.level.currentLayerID);
+				case AppMenu.IPC_MSG_LAYER_UNLOCK_ALL_ENTITIES:
+					if (Std.is(EDITOR.currentLayerEditor, modules.entities.EntityLayerEditor))
+					{
+						var entityEditor = cast(EDITOR.currentLayerEditor, modules.entities.EntityLayerEditor);
+						entityEditor.unlockAllEntities();
+					}
 				case AppMenu.IPC_MSG_ENTITY_CUT:
 					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_CUT);
+				case AppMenu.IPC_MSG_ENTITY_COPY:
+					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_COPY);
 				case AppMenu.IPC_MSG_ENTITY_PASTE:
 					handleEntityMenuAction(AppMenu.IPC_MSG_ENTITY_PASTE);
 				case AppMenu.IPC_MSG_ENTITY_DUPLICATE:
@@ -309,6 +325,8 @@ class Ogmo
 		{
 			case AppMenu.IPC_MSG_ENTITY_CUT:
 				entityEditor.keyboardOperations.cut();
+			case AppMenu.IPC_MSG_ENTITY_COPY:
+				entityEditor.keyboardOperations.copy();
 			case AppMenu.IPC_MSG_ENTITY_PASTE:
 				entityEditor.keyboardOperations.paste();
 			case AppMenu.IPC_MSG_ENTITY_DUPLICATE:

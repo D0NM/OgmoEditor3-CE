@@ -17,6 +17,8 @@ class About
     public  static inline var CALEB_CORNETT_URL = "https://twitter.com/thespydog";
     public  static inline var WILL_BLANTON_URL = "https://twitter.com/x01010111";
     public  static inline var AUSTIN_EAST_URL = "https://twitter.com/austinweast";
+    public static inline var MIKHAIL_BRATUS_URL = "https://github.com/D0NM";
+    public static inline var THOMAS_GOLDSTEIN_URL = "https://github.com/thomasgoldstein";
 
     public static function getPopupHTML(version:String)
     {
@@ -40,6 +42,7 @@ class About
             <li>Created by ${link("Matt Thorson", MATT_THORSON_URL)} and ${link("Noel Berry", NOEL_BERRY_URL)}</li>
             <li>Icons & Logo by ${link("Kyle Pulver", KYLE_PULVER_URL)}</li>
             <li>Ported to Haxe and extended by ${link("Caleb Cornett", CALEB_CORNETT_URL)}, ${link("Will Blanton", WILL_BLANTON_URL)}, and ${link("Austin East", AUSTIN_EAST_URL)}</li>
+            <li>Contributions by ${link("Mikhail Bratus", MIKHAIL_BRATUS_URL)} and ${link("Thomas Goldstein", THOMAS_GOLDSTEIN_URL)}</li>
         </ul>
     </p>
 </div>

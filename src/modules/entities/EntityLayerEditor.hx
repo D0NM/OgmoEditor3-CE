@@ -217,6 +217,7 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 
 		var menu = new RightClickMenu(OGMO.mouse);
 		menu.addOption("Cut", null, keyboardOperations.cut);
+		menu.addOption("Copy", null, keyboardOperations.copy);
 		menu.addOption("Paste", null, keyboardOperations.paste);
 		menu.addOption("Duplicate", null, keyboardOperations.duplicate);
 		menu.addOption(entity.locked ? "Unlock" : "Lock", null, function()
@@ -248,6 +249,17 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 		if (selected.length == 0) return;
 		EDITOR.level.store(locked ? "lock entity(s)" : "unlock entity(s)");
 		for (entity in selected) entity.locked = locked;
+		selection.changed = true;
+		EDITOR.dirty();
+	}
+
+	public function unlockAllEntities():Void
+	{
+		var lockedEntities = [for (entity in entities.list) if (entity.locked) entity];
+		if (lockedEntities.length == 0) return;
+
+		EDITOR.level.store("unlock all entities");
+		for (entity in lockedEntities) entity.locked = false;
 		selection.changed = true;
 		EDITOR.dirty();
 	}
@@ -285,6 +297,8 @@ class EntityLayerEditor extends GLayerEditor<EntityLayer, EntityLayerTemplate>
 			if (!assigned.exists(templateKey)) assigned.set(templateKey, new Map<Int, Bool>());
 			assigned.get(templateKey).set(id, true);
 		}
+		entities.resort();
+		selection.set(selected);
 		selection.changed = true;
 		EDITOR.dirty();
 	}
