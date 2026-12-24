@@ -1,4 +1,8 @@
- <p align="center">
+# Ogmo Editor 3 Community Edition Releases
+
+**New releases are available on this fork of Ogmo Editor 3 Community Edition.** The latest release is [3.4.4](https://github.com/D0NM/OgmoEditor3-CE/releases/tag/3.4.4), released December 24, 2026. Visit [Ogmo Editor 3 Community Edition Releases on GitHub](https://github.com/D0NM/OgmoEditor3-CE/releases) to view and download all releases.
+
+<p align="center">
   <img src="assets/gfx/logo.png" alt="Ogmo Editor 3"/>
 </p>
 
