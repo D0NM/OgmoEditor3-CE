@@ -8,6 +8,7 @@ import util.ItemList;
 import util.Fields;
 import project.editor.ValueTemplateManager;
 import StringTools;
+import util.RenameDuplicate;
 
 class ProjectEntitiesPanel extends ProjectEditorPanel
 {

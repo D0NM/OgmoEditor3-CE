@@ -8,6 +8,7 @@ import util.ItemList;
 import util.RightClickMenu;
 import util.Popup;
 import util.Fields;
+import util.RenameDuplicate;
 
 class ValueTemplateManager
 {
@@ -100,6 +101,27 @@ class ValueTemplateManager
 			{
 				var menu = new RightClickMenu(OGMO.mouse);
 				menu.onClosed(function() { current.highlighted = false; });
+
+				menu.addOption("Rename", "pencil", function()
+				{
+					Popup.openText("Rename Value", "pencil", current.data.name, "Rename", "Cancel", function(name)
+					{
+						name = RenameDuplicate.normalizeName(name, current.data.name);
+						current.data.name = name;
+						refreshList();
+					});
+				});
+
+				menu.addOption("Duplicate", "new-file", function()
+				{
+					save();
+					var duplicate = current.data.clone();
+					duplicate.name = RenameDuplicate.copyName(current.data.name);
+					var index = values.indexOf(current.data);
+					values.insert(index + 1, duplicate);
+					inspect(duplicate);
+					refreshList();
+				});
 
 				menu.addOption("Delete", "trash", function()
 				{

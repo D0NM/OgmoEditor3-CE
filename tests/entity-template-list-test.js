@@ -204,6 +204,9 @@ tests_EntityTemplateListTest.main = function() {
 	list.add(moved);
 	list.move(moved,first);
 	tests_EntityTemplateListTest.assert(list.templates[1] == moved,"move should insert immediately below the target");
+	tests_EntityTemplateListTest.assert(util_RenameDuplicate.normalizeName("  Player  ","Untitled") == "Player","rename should trim names");
+	tests_EntityTemplateListTest.assert(util_RenameDuplicate.normalizeName("","Untitled") == "Untitled","rename should fall back for blank names");
+	tests_EntityTemplateListTest.assert(util_RenameDuplicate.copyName("Player") == "Player Copy","duplicate names should be explicit");
 	window.testResult = true;
 	process.stdout.write("EntityTemplateList tests passed");
 	process.stdout.write("\n");
@@ -212,6 +215,19 @@ tests_EntityTemplateListTest.assert = function(condition,message) {
 	if(!condition) {
 		throw haxe_Exception.thrown(message);
 	}
+};
+var util_RenameDuplicate = function() { };
+util_RenameDuplicate.normalizeName = function(value,fallback) {
+	value = value == null ? "" : StringTools.trim(value);
+	if(value.length > 0) {
+		return value;
+	} else {
+		return fallback;
+	}
+};
+util_RenameDuplicate.copyName = function(name) {
+	name = util_RenameDuplicate.normalizeName(name,"Untitled");
+	return name + " Copy";
 };
 if(typeof(performance) != "undefined" ? typeof(performance.now) == "function" : false) {
 	HxOverrides.now = performance.now.bind(performance);

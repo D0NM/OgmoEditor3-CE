@@ -1,6 +1,7 @@
 package tests;
 
 import modules.entities.EntityTemplateList;
+import util.RenameDuplicate;
 
 class EntityTemplateListTest
 {
@@ -30,6 +31,10 @@ class EntityTemplateListTest
 		list.add(moved);
 		list.move(moved, first);
 		assert(list.templates[1] == moved, "move should insert immediately below the target");
+
+		assert(RenameDuplicate.normalizeName("  Player  ", "Untitled") == "Player", "rename should trim names");
+		assert(RenameDuplicate.normalizeName("", "Untitled") == "Untitled", "rename should fall back for blank names");
+		assert(RenameDuplicate.copyName("Player") == "Player Copy", "duplicate names should be explicit");
 
 		(cast js.Browser.window : Dynamic).testResult = true;
 		Sys.println("EntityTemplateList tests passed");

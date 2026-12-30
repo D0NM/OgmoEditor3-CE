@@ -8,6 +8,7 @@ import js.html.Window;
 import js.jquery.JQuery;
 import util.ItemList;
 import project.data.LayerTemplate;
+import util.RenameDuplicate;
 
 class ProjectLayersPanel extends ProjectEditorPanel
 {
@@ -77,6 +78,7 @@ class ProjectLayersPanel extends ProjectEditorPanel
 				OGMO.project.layers.push(template);
 				refreshList();
 				inspect(template);
+				markDirty();
 			}
 		});
 	}
@@ -95,6 +97,7 @@ class ProjectLayersPanel extends ProjectEditorPanel
 		}
 		
 		refreshList();
+		markDirty();
 	}
 
 	public function refreshList():Void
@@ -115,6 +118,34 @@ class ProjectLayersPanel extends ProjectEditorPanel
 			{
 				var menu = new RightClickMenu(OGMO.mouse);
 				menu.onClosed(function() { current.highlighted = false; });
+
+				menu.addOption("Rename Layer", "pencil", function()
+				{
+					Popup.openText("Rename Layer", "pencil", current.data.name, "Rename", "Cancel", function(name)
+					{
+						name = RenameDuplicate.normalizeName(name, current.data.name);
+						current.data.name = name;
+						refreshList();
+						markDirty();
+					});
+				});
+
+				menu.addOption("Duplicate Layer", "new-file", function()
+				{
+					save(layerTemplateEditor);
+					var source:LayerTemplate = current.data;
+					var duplicate = source.definition.loadTemplate(
+						OGMO.project.getNextLayerTemplateExportID(),
+						source.save()
+					);
+					duplicate.name = RenameDuplicate.copyName(source.name);
+					var index = OGMO.project.layers.indexOf(source);
+					OGMO.project.layers.insert(index + 1, duplicate);
+					refreshList();
+					inspect(duplicate);
+					markDirty();
+				});
+
 				menu.addOption("Delete Layer", "trash", function()
 				{
 					Popup.open("Delete Layer", "trash", "Permanently delete <span class='monospace'>" + current.data.name + "</span>?", ["Delete", "Cancel"], function(btn)
@@ -126,6 +157,7 @@ class ProjectLayersPanel extends ProjectEditorPanel
 
 							refreshList();
 							if (inspecting == current.data) inspect(null, false);
+							markDirty();
 						}
 					});
 				});
