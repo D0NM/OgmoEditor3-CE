@@ -61,6 +61,11 @@
             color: #fff;
         }
         & .tab.selected .icon:after { background-color: #fff; }
+        & .tab.dirty span:after
+        {
+            content: " *";
+            color: #f4b942;
+        }
     }
 
     &_buttons

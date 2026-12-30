@@ -6,6 +6,7 @@ import util.Popup;
 import io.Imports;
 import io.FileSystem;
 import js.jquery.JQuery;
+import StringTools;
 
 class ProjectEditor
 {
@@ -146,6 +147,28 @@ class ProjectEditor
 		if (OGMO.project.layers.length == 0) {
 			Popup.open('No Layers in Project', 'warning', 'No Layers were found in the Project. The Project requires at least 1 Layer before it can be saved.', ['Okay']);
 			return false;
+		}
+
+		for (i in 0...OGMO.project.entities.templates.length)
+		{
+			var entity = OGMO.project.entities.templates[i];
+			if (entity.name == null || StringTools.trim(entity.name).length == 0)
+			{
+				Popup.open("Invalid Entity", "warning", "Every entity needs a name.", ["Okay"]);
+				return false;
+			}
+			if (entity.exportID == null || StringTools.trim(entity.exportID).length == 0)
+			{
+				entity.exportID = OGMO.project.getNextEntityTemplateExportID();
+			}
+			for (j in i + 1...OGMO.project.entities.templates.length)
+			{
+				if (entity.exportID == OGMO.project.entities.templates[j].exportID)
+				{
+					Popup.open("Duplicate Entity ID", "warning", "Entity export IDs must be unique.", ["Okay"]);
+					return false;
+				}
+			}
 		}
 
 		return true;

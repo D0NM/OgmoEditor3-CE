@@ -1,0 +1,7 @@
+-cp src
+-cp tests
+-lib electron
+-lib jQueryExtern
+-main tests.EntityTemplateListTest
+-dce full
+-js tests/entity-template-list-test.js

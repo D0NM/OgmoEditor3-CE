@@ -10,6 +10,7 @@ class ProjectEditorPanel
 	public var label:String;
 	public var icon:String;
 	public var order:Int = 0;
+	public var dirty:Bool = false;
 
 	public function new(order:Int, id:String, label:String, icon:String)
 	{
@@ -23,4 +24,16 @@ class ProjectEditorPanel
 
 	public function begin(reset:Bool = false):Void {}
 	public function end():Void {}
+
+	public function markDirty():Void
+	{
+		dirty = true;
+		if (tab != null) tab.addClass("dirty");
+	}
+
+	public function markClean():Void
+	{
+		dirty = false;
+		if (tab != null) tab.removeClass("dirty");
+	}
 }

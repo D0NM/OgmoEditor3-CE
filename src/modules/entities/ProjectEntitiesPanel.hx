@@ -29,6 +29,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 	// entities selection
 	public var current:EntityTemplate = null;
 	public var closed:Map<String, Bool> = new Map();
+	public var selectedTemplates:Array<EntityTemplate> = [];
 
 	// Fields
 	public var entityName:JQuery;
@@ -101,7 +102,8 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 	{
 		Popup.openText("Create New Entity", "plus", "new entity", "Create", "Cancel", function(name)
 		{
-			if (name.length > 0 && name != null)
+			name = name == null ? "" : StringTools.trim(name);
+			if (name.length > 0)
 			{
 				var entity = EntityTemplate.create(OGMO.project);
 				entity.name = name;
@@ -109,6 +111,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 					entity.tags = [ addTag ];
 
 				OGMO.project.entities.add(entity);
+				markDirty();
 				inspect(entity);
 			}
 		});
@@ -124,6 +127,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 	{
 		if (current != null)
 			updateEntity(current);
+		markClean();
 	}
 
 	public function reorder(node:ItemListNode, into:ItemListNode, below:ItemListNode)
@@ -274,6 +278,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 
 									OGMO.project.entities.refreshTagLists();
 									inspect(this.current, false);
+									markDirty();
 								}
 							});
 						});
@@ -294,6 +299,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 									OGMO.project.entities.refreshTagLists();
 									refreshList();
 									inspect(this.current, false);
+									markDirty();
 								}
 							});
 						});
@@ -314,6 +320,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 									refreshList();
 									if (this.current != null && this.current.tags.indexOf(tagName) >= 0)
 										inspect(null, false);
+									markDirty();
 								}
 							});
 						});
@@ -343,6 +350,20 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 
 				item.onclick = function(current)
 				{
+					if (OGMO.ctrl)
+					{
+						current.selected = !current.selected;
+						if (current.selected)
+						{
+							if (selectedTemplates.indexOf(current.data) == -1)
+								selectedTemplates.push(current.data);
+						}
+						else
+							selectedTemplates.remove(current.data);
+						return;
+					}
+
+					selectedTemplates = [current.data];
 					itemlist.perform(function(n) { n.selected = (n.data == current.data); });
 					inspect(current.data);
 				};
@@ -356,6 +377,34 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 				{
 					var menu = new RightClickMenu(OGMO.mouse);
 					menu.onClosed(function() { current.highlighted = false; });
+					var targets:Array<EntityTemplate> = current.selected
+						? [for (template in selectedTemplates) template]
+						: [current.data];
+					if (targets.length == 0) targets = [current.data];
+
+					if (targets.length > 1)
+					{
+						menu.addOption("Duplicate " + targets.length + " Entities", "new-file", function()
+						{
+							duplicateEntities(targets);
+						});
+						menu.addOption("Add Tag to " + targets.length + " Entities", "plus", function()
+						{
+							promptForEntityTag(targets, false);
+						});
+						menu.addOption("Move " + targets.length + " Entities to Tag", "folder-open", function()
+						{
+							promptForEntityTag(targets, true);
+						});
+						menu.addOption("Delete " + targets.length + " Entities", "trash", function()
+						{
+							deleteEntities(targets);
+						});
+						menu.addOption("Cancel");
+						current.highlighted = true;
+						menu.open();
+						return;
+					}
 
 					if (!isUntagged)
 						menu.addOption("Remove from '" + tagName + "'", "no", function()
@@ -365,6 +414,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 								current.data.tags.splice(n, 1);
 							OGMO.project.entities.refreshTagLists();
 							refreshList();
+							markDirty();
 						});
 
 					menu.addOption("Duplicate Entity", "new-file", function()
@@ -373,6 +423,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 						OGMO.project.entities.add(entity);
 						OGMO.project.entities.refreshTagLists();
 						inspect(entity);
+						markDirty();
 					});
 
 					menu.addOption("Delete Entity", "trash", function()
@@ -385,6 +436,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 								refreshList();
 								if (this.current == current.data)
 									inspect(null, false);
+									markDirty();
 							}
 						});
 					});
@@ -394,6 +446,58 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 				}
 			}
 		}
+	}
+
+	function promptForEntityTag(templates:Array<EntityTemplate>, move:Bool):Void
+	{
+		Popup.openText(move ? "Move Entities to Tag" : "Add Tag", "folder-open", "tag", move ? "Move" : "Add", "Cancel", function(tag)
+		{
+			tag = tag == null ? "" : StringTools.trim(tag);
+			if (tag.length == 0) return;
+			for (template in templates)
+			{
+				if (move) template.tags = [tag];
+				else if (template.tags.indexOf(tag) == -1) template.tags.push(tag);
+			}
+			OGMO.project.entities.refreshTagLists();
+			selectedTemplates = [];
+			refreshList();
+			markDirty();
+		});
+	}
+
+	function duplicateEntities(templates:Array<EntityTemplate>):Void
+	{
+		var duplicates:Array<EntityTemplate> = [];
+		for (template in templates)
+		{
+			var duplicate = EntityTemplate.clone(template, OGMO.project);
+			OGMO.project.entities.add(duplicate);
+			duplicates.push(duplicate);
+		}
+		selectedTemplates = duplicates;
+		OGMO.project.entities.refreshTagLists();
+		refreshList();
+		markDirty();
+	}
+
+	function deleteEntities(templates:Array<EntityTemplate>):Void
+	{
+		var names = templates.length == 1 ? templates[0].name : templates.length + " entities";
+		Popup.open("Delete Entities", "trash", "Permanently delete <span class='monospace'>" + names + "</span>?", ["Delete", "Cancel"], function(btn)
+		{
+			if (btn != 0) return;
+			for (template in templates)
+			{
+				OGMO.project.entities.remove(template);
+				if (current == template) current = null;
+			}
+			selectedTemplates = [];
+			OGMO.project.entities.refreshTagLists();
+			refreshList();
+			inspect(current, false);
+			markDirty();
+		});
 	}
 
 	public function inspect(entity:EntityTemplate, ?saveOnChange:Bool)
@@ -513,6 +617,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 								entity.setTexture(null, OGMO.project);
 								texturePreview.empty();
 								refreshList();
+								markDirty();
 							}
 						});
 					});
@@ -541,6 +646,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 						var img = new JQuery('<img src="${entity.texture.image.src}"/>');
 						texturePreview.append(img);
 						refreshList();
+						markDirty();
 					}
 				 }), SettingsBlock.Fourth);
 
@@ -554,6 +660,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 				{
 					entity.color = c;
 					entity.onShapeChanged();
+					markDirty();
 
 					itemlist.perform(function(n)
 					{
@@ -625,8 +732,10 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 	public function updateEntity(entity:EntityTemplate)
 	{
 		// update
-		entity.name = Fields.getField(entityName);
-		entity.limit = Imports.integer(Fields.getField(entityLimit), -1);
+		entity.name = StringTools.trim(Fields.getField(entityName));
+		if (entity.name.length == 0) entity.name = "New Entity";
+		entityName.val(entity.name);
+		entity.limit = Std.int(Math.max(0, Imports.integer(Fields.getField(entityLimit), 0)));
 
 		// tags
 		var tags = Fields.getField(entityTags).split(',');
@@ -648,7 +757,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 		entity.canFlipY = Fields.getCheckbox(entityFlipY);
 		entity.flipOnlyScales = Fields.getCheckbox(entityFlipOnlyScales);
 		entity.rotatable = Fields.getCheckbox(entityRotateable);
-		entity.rotationDegrees = Imports.integer(Fields.getField(entityRotationDegrees), 16);
+		entity.rotationDegrees = Std.int(Math.max(1, Imports.integer(Fields.getField(entityRotationDegrees), 360)));
 		entityTintableTemplateField.save();
 
 		// icon stuff
@@ -662,7 +771,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 		// nodes
 		entity.hasNodes = Fields.getCheckbox(entityHasNodes);
 		entity.nodeGhost = Fields.getCheckbox(entityNodeGhost);
-		entity.nodeLimit = Imports.integer(Fields.getField(entityNodeLimit), 0);
+		entity.nodeLimit = Std.int(Math.max(0, Imports.integer(Fields.getField(entityNodeLimit), 0)));
 		entity.nodeDisplay = Imports.integer(entityNodeDisplay.val(), 0);
 
 		// overwrite values with value editor values
@@ -672,12 +781,14 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 		// refresh
 		entity.onShapeChanged();
 		OGMO.project.entities.refreshTagLists();
+		markDirty();
 	}
 
 	public function importEntities()
 	{
 		var addedCount = 0;
 		var notAddedCount = 0;
+		var conflictCount = 0;
 		var path = FileSystem.chooseFile("Select Ogmo Project or Exported Entities Templates", [{ name: "Ogmo Editor Project or Exported Entity Templates", extensions: ["ogmo", "json"] }]);
 
 		if (FileSystem.exists(path))
@@ -685,23 +796,74 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 			var data:Dynamic = FileSystem.loadJSON(path);
 			if (data == null || data.entities == null) return;
 
-			for (entity in (cast data.entities : Array<EntityTemplate>))
+			var imported:Array<Dynamic> = cast data.entities;
+			var conflicts:Array<Dynamic> = [];
+			for (entityData in imported)
 			{
-				if (OGMO.project.entities.templates.filter(e -> e.exportID == entity.exportID).length == 0) {
-					OGMO.project.entities.templates.push(EntityTemplate.load(OGMO.project, entity));
+				var exportID:String = entityData.exportID;
+				if (OGMO.project.entities.templates.filter(e -> e.exportID == exportID).length == 0)
+				{
+					OGMO.project.entities.add(EntityTemplate.load(OGMO.project, entityData));
 					addedCount++;
 				}
-				else notAddedCount++;
+				else
+				{
+					conflicts.push(entityData);
+					conflictCount++;
+				}
+			}
+
+			if (conflicts.length > 0)
+			{
+				var names:Array<String> = [for (entity in conflicts) Std.string(entity.name)];
+				var preview = names.slice(0, 5).join(", ");
+				if (names.length > 5) preview += "...";
+				Popup.open("Entity Import Conflicts", "warning",
+					conflictCount + " entities have export IDs already in this project: " + preview + ".",
+					["Skip", "Replace", "Keep Both"], function(btn)
+					{
+						if (btn == 0) notAddedCount = conflictCount;
+						else
+						{
+							for (entityData in conflicts)
+							{
+								var existing = OGMO.project.entities.templates.filter(e -> e.exportID == entityData.exportID);
+								if (btn == 1)
+								{
+									for (entity in existing) OGMO.project.entities.remove(entity);
+									OGMO.project.entities.add(EntityTemplate.load(OGMO.project, entityData));
+									addedCount++;
+								}
+								else
+								{
+									var entity = EntityTemplate.load(OGMO.project, entityData);
+									entity.exportID = OGMO.project.getNextEntityTemplateExportID();
+									OGMO.project.entities.add(entity);
+									addedCount++;
+								}
+							}
+						}
+						OGMO.project.entities.refreshTagLists();
+						refreshList();
+						markDirty();
+						showImportResult(addedCount, notAddedCount);
+					});
+				return;
 			}
 		}
 
+		showImportResult(addedCount, notAddedCount);
+		OGMO.project.entities.refreshTagLists();
+		refreshList();
+		markDirty();
+	}
+
+	function showImportResult(addedCount:Int, notAddedCount:Int):Void
+	{
 		var str = '$addedCount Entities were imported into the Project.';
 		if (notAddedCount > 0) str += ' $notAddedCount Entities appear to be duplicates, so they were not imported.';
 
 		Popup.open("Imported Entities", "entity", str, ["Okay"]);
-
-		OGMO.project.entities.refreshTagLists();
-		refreshList();
 	}
 
 	public function exportEntities()
