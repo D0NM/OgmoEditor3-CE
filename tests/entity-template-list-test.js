@@ -5,6 +5,61 @@ function $extend(from, fields) {
 	if( fields.toString !== Object.prototype.toString ) proto.toString = fields.toString;
 	return proto;
 }
+var HxOverrides = function() { };
+HxOverrides.cca = function(s,index) {
+	var x = s.charCodeAt(index);
+	if(x != x) {
+		return undefined;
+	}
+	return x;
+};
+HxOverrides.substr = function(s,pos,len) {
+	if(len == null) {
+		len = s.length;
+	} else if(len < 0) {
+		if(pos == 0) {
+			len = s.length + len;
+		} else {
+			return "";
+		}
+	}
+	return s.substr(pos,len);
+};
+HxOverrides.now = function() {
+	return Date.now();
+};
+var StringTools = function() { };
+StringTools.isSpace = function(s,pos) {
+	var c = HxOverrides.cca(s,pos);
+	if(!(c > 8 && c < 14)) {
+		return c == 32;
+	} else {
+		return true;
+	}
+};
+StringTools.ltrim = function(s) {
+	var l = s.length;
+	var r = 0;
+	while(r < l && StringTools.isSpace(s,r)) ++r;
+	if(r > 0) {
+		return HxOverrides.substr(s,r,l - r);
+	} else {
+		return s;
+	}
+};
+StringTools.rtrim = function(s) {
+	var l = s.length;
+	var r = 0;
+	while(r < l && StringTools.isSpace(s,l - r - 1)) ++r;
+	if(r > 0) {
+		return HxOverrides.substr(s,0,l - r);
+	} else {
+		return s;
+	}
+};
+StringTools.trim = function(s) {
+	return StringTools.ltrim(StringTools.rtrim(s));
+};
 var haxe_Exception = function(message,previous,native) {
 	Error.call(this,message);
 	this.message = message;
@@ -59,9 +114,24 @@ var modules_entities_EntityTemplateList = function() {
 };
 modules_entities_EntityTemplateList.prototype = {
 	add: function(template) {
+		if(this.templates.indexOf(template) != -1) {
+			return;
+		}
 		this.templates.push(template);
 		if(template.tags.length > 0) {
 			this.refreshTagLists();
+		}
+	}
+	,move: function(template,toBelow) {
+		var n = this.templates.indexOf(template);
+		if(n != -1) {
+			this.templates.splice(n,1);
+		}
+		var n = this.templates.indexOf(toBelow);
+		if(n != -1) {
+			this.templates.splice(n + 1,0,template);
+		} else {
+			this.templates.splice(0,0,template);
 		}
 	}
 	,refreshTagLists: function() {
@@ -77,6 +147,10 @@ modules_entities_EntityTemplateList.prototype = {
 			while(_g2 < _g3.length) {
 				var tag = _g3[_g2];
 				++_g2;
+				tag = StringTools.trim(tag);
+				if(tag.length == 0) {
+					continue;
+				}
 				if(!Object.prototype.hasOwnProperty.call(this.tagLists.h,tag)) {
 					this.tagLists.h[tag] = [];
 					activeTags_h[tag] = true;
@@ -122,6 +196,14 @@ tests_EntityTemplateListTest.main = function() {
 	list.refreshTagLists();
 	tests_EntityTemplateListTest.assert(list.tags.join(",") == "tag-b","removed tags should be discarded");
 	tests_EntityTemplateListTest.assert(!Object.prototype.hasOwnProperty.call(list.tagLists.h,"tag-a"),"removed tag lists should be discarded");
+	var duplicate = { tags : ["tag-b"]};
+	list.add(duplicate);
+	list.add(duplicate);
+	tests_EntityTemplateListTest.assert(list.templates.length == 3,"duplicate template instances should not be added");
+	var moved = { tags : []};
+	list.add(moved);
+	list.move(moved,first);
+	tests_EntityTemplateListTest.assert(list.templates[1] == moved,"move should insert immediately below the target");
 	window.testResult = true;
 	process.stdout.write("EntityTemplateList tests passed");
 	process.stdout.write("\n");
@@ -131,5 +213,8 @@ tests_EntityTemplateListTest.assert = function(condition,message) {
 		throw haxe_Exception.thrown(message);
 	}
 };
+if(typeof(performance) != "undefined" ? typeof(performance.now) == "function" : false) {
+	HxOverrides.now = performance.now.bind(performance);
+}
 tests_EntityTemplateListTest.main();
 })({});

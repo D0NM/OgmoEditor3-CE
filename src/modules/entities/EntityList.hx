@@ -38,8 +38,7 @@ class EntityList
 
 	public function addList(entities:Array<Entity>)
 	{
-		list = list.concat(entities);
-		list.sort(sorter);
+		for (entity in entities) add(entity);
 	}
 
 	public function resort():Void
@@ -58,8 +57,11 @@ class EntityList
 		if (n != -1)
 		{
 			list.splice(n, 1);
-			var layerEditor:EntityLayerEditor = cast EDITOR.layerEditors[this.layer.id];
-			layerEditor.selection.remove(entity);
+			if (EDITOR != null && EDITOR.layerEditors != null && layer != null)
+			{
+				var layerEditor:Dynamic = EDITOR.layerEditors[this.layer.id];
+				if (layerEditor != null) layerEditor.selection.remove(entity);
+			}
 		}
 	}
 
@@ -68,8 +70,11 @@ class EntityList
 		if (index < 0 || index >= list.length) return;
 		var e = list[index];
 		list.splice(index, 1);
-		var layerEditor:EntityLayerEditor = cast EDITOR.layerEditors[this.layer.id];
-		layerEditor.selection.remove(e);
+		if (EDITOR != null && EDITOR.layerEditors != null && layer != null)
+		{
+			var layerEditor:Dynamic = EDITOR.layerEditors[this.layer.id];
+			if (layerEditor != null) layerEditor.selection.remove(e);
+		}
 	}
 
 	public function removeList(entities:Array<Entity>)

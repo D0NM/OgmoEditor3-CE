@@ -40,7 +40,9 @@ class EntityLayer extends GLayer<EntityLayerTemplate>
 
 	override function clone():EntityLayer
 	{
-		var e = new EntityLayer(level, id, entities.deepClone(), _nextID);
+		var clonedEntities = entities.deepClone();
+		var e = new EntityLayer(level, id, clonedEntities, _nextID);
+		clonedEntities.layer = e;
 		copyBaseState(e);
 		return e;
 	}

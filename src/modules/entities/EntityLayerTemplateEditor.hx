@@ -2,6 +2,7 @@ package modules.entities;
 
 import util.Fields;
 import project.editor.LayerTemplateEditor;
+import StringTools;
 
 class EntityLayerTemplateEditor extends LayerTemplateEditor
 {
@@ -34,17 +35,19 @@ class EntityLayerTemplateEditor extends LayerTemplateEditor
 		super.save();
 		var entityTemplate:EntityLayerTemplate = cast template;
 
-		var requiredString = Fields.getField(required);
-		if (requiredString.length > 0)
-			entityTemplate.requiredTags = requiredString.split(',');
-		else
-			entityTemplate.requiredTags = [];
-
-		var excludedString = Fields.getField(excluded);
-		if (excludedString.length > 0)
-			entityTemplate.excludedTags = Fields.getField(excluded).split(',');
-		else
-			entityTemplate.excludedTags = [];
+		entityTemplate.requiredTags = normalizeTags(Fields.getField(required));
+		entityTemplate.excludedTags = normalizeTags(Fields.getField(excluded));
 	}
 
+	static function normalizeTags(value:String):Array<String>
+	{
+		var tags:Array<String> = [];
+		if (value == null) return tags;
+		for (tag in value.split(","))
+		{
+			tag = StringTools.trim(tag);
+			if (tag.length > 0 && tags.indexOf(tag) == -1) tags.push(tag);
+		}
+		return tags;
+	}
 }

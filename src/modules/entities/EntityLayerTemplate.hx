@@ -48,8 +48,8 @@ class EntityLayerTemplate extends LayerTemplate
 	{
 		super.load(data);
 
-		requiredTags = data.requiredTags;
-		excludedTags = data.excludedTags;
+		requiredTags = data.requiredTags == null ? [] : [for (tag in (cast data.requiredTags : Array<String>)) tag];
+		excludedTags = data.excludedTags == null ? [] : [for (tag in (cast data.excludedTags : Array<String>)) tag];
 
 		return this;
 	}

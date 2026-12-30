@@ -21,6 +21,16 @@ class EntityTemplateListTest
 		assert(list.tags.join(",") == "tag-b", "removed tags should be discarded");
 		assert(!list.tagLists.exists("tag-a"), "removed tag lists should be discarded");
 
+		var duplicate:Dynamic = { tags: ["tag-b"] };
+		list.add(duplicate);
+		list.add(duplicate);
+		assert(list.templates.length == 3, "duplicate template instances should not be added");
+
+		var moved:Dynamic = { tags: [] };
+		list.add(moved);
+		list.move(moved, first);
+		assert(list.templates[1] == moved, "move should insert immediately below the target");
+
 		(cast js.Browser.window : Dynamic).testResult = true;
 		Sys.println("EntityTemplateList tests passed");
 	}

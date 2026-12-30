@@ -1,5 +1,7 @@
 package modules.entities;
 
+import StringTools;
+
 class EntityTemplateList
 {
 	public var templates: Array<EntityTemplate>;
@@ -14,6 +16,7 @@ class EntityTemplateList
 
 	public function add(template:EntityTemplate)
 	{
+		if (templates.indexOf(template) != -1) return;
 		templates.push(template);
 		if (template.tags.length > 0) refreshTagLists();
 	}
@@ -54,6 +57,8 @@ class EntityTemplateList
 
 		for (template in templates) for (tag in template.tags)
 		{
+			tag = StringTools.trim(tag);
+			if (tag.length == 0) continue;
 			if (!tagLists.exists(tag))
 			{
 				tagLists.set(tag, []);
