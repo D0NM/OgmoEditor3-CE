@@ -58,7 +58,7 @@ class EntityPalettePanel extends SidePanel
 			// searching
 			var matchingTemplates:Array<EntityTemplate> = [];
 			for (temp in allTemplates)
-				if (search.length <= 0 || temp.name.toLowerCase().indexOf(search.toLowerCase()) >= 0 || (tagName != untaggedName && tagName.indexOf(search.toString()) >= 0))
+				if (search.length <= 0 || temp.name.toLowerCase().indexOf(search.toLowerCase()) >= 0 || (tagName != untaggedName && tagName.toLowerCase().indexOf(search.toLowerCase()) >= 0))
 					matchingTemplates.push(temp);
 
 			if (matchingTemplates.length <= 0)

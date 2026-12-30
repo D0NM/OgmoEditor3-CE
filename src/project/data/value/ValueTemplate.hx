@@ -37,6 +37,12 @@ class ValueTemplate
 		return getHashCode() == template.getHashCode();
 	}
 
+	public function clone():ValueTemplate
+	{
+		var values = ValueTemplate.loadList([save()]);
+		return values.length > 0 ? values[0] : null;
+	}
+
 	public function getDefault():Dynamic return '';
 	public function validate(val:Dynamic):Dynamic return '';
 	public function createEditor(values:Array<Value>):Null<ValueEditor> return null;

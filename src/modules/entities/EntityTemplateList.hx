@@ -50,18 +50,22 @@ class EntityTemplateList
 	public function refreshTagLists()
 	{
 		tagLists = new Map();
+		var activeTags:Map<String, Bool> = new Map();
 
 		for (template in templates) for (tag in template.tags)
 		{
 			if (!tagLists.exists(tag))
 			{
 				tagLists.set(tag, []);
-				if (tags.indexOf(tag) == -1) tags.push(tag);
+				activeTags.set(tag, true);
 			}
 			tagLists[tag].push(template);
 		}
 
-		for (tag in tags) if (!tagLists.exists(tag)) tags.remove(tag);
+		var nextTags:Array<String> = [];
+		for (tag in tags) if (activeTags.exists(tag)) nextTags.push(tag);
+		for (tag in activeTags.keys()) if (nextTags.indexOf(tag) == -1) nextTags.push(tag);
+		tags = nextTags;
 	}
 
 }

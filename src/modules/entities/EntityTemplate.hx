@@ -79,14 +79,14 @@ class EntityTemplate
 
 		next.name = from.name + "_copy";
 		next.limit = from.limit;
-		next.size = from.size;
-		next.origin = from.origin;
+		next.size = from.size.clone();
+		next.origin = from.origin.clone();
 		next.originAnchored = from.originAnchored;
 		next.shape = from.shape.clone();
-		next.color = from.color;
+		next.color = from.color.clone();
 		next.tileX = from.tileX;
 		next.tileY = from.tileY;
-		next.tileSize = from.tileSize;
+		next.tileSize = from.tileSize.clone();
 		next.resizeableX = from.resizeableX;
 		next.resizeableY = from.resizeableY;
 		next.rotatable = from.rotatable;
@@ -101,7 +101,8 @@ class EntityTemplate
 		next.nodeLimit = from.nodeLimit;
 		next.nodeDisplay = from.nodeDisplay;
 		next.nodeGhost = from.nodeGhost;
-		next.tags = from.tags;
+		next.tags = [for (tag in from.tags) tag];
+		next.values = [for (value in from.values) value.clone()];
 		next.texture = from.texture;
 		next.texturePath = from.texturePath;
 		next.isRegion = from.isRegion;

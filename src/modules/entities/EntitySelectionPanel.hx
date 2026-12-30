@@ -52,6 +52,8 @@ class EntitySelectionPanel extends SidePanel
 	{
 		var ent_layer = layerEditor.layer;
 		var allSelected = ent_layer.entities.getGroup(layerEditor.selection);
+		var anyLocked = ent_layer.locked;
+		for (entity in allSelected) if (entity.locked) anyLocked = true;
 
 		// list of entities
 		{
@@ -107,7 +109,7 @@ class EntitySelectionPanel extends SidePanel
 				var entity = allSelected[0];
 				var idField = new JQuery('<input type="number" class="entityIdField">');
 				idField.val(Std.string(entity.id));
-				if (entity.locked) idField.prop("disabled", true);
+				if (anyLocked) idField.prop("disabled", true);
 				idField.on("change", function(e)
 				{
 					var requested = Std.parseInt(Std.string(idField.val()));
@@ -229,7 +231,7 @@ class EntitySelectionPanel extends SidePanel
 						var width = Std.parseFloat(Fields.getField(entityWidth));
 						if (!width.isNaN() && entity.size.x != width)
 						{
-							EDITOR.level.store("Changed Entity Rotation from '" + entity.size.x + "'  to '" + width + "'");
+							EDITOR.level.store("Changed Entity Width from '" + entity.size.x + "'  to '" + width + "'");
 
 							for (entity in allSelected) {
 								var diff = width - entity.size.x;
@@ -251,7 +253,7 @@ class EntitySelectionPanel extends SidePanel
 						var height = Std.parseFloat(Fields.getField(entityHeight));
 						if (!height.isNaN() && entity.size.y != height)
 						{
-							EDITOR.level.store("Changed Entity Rotation from '" + entity.size.y + "'  to '" + height + "'");
+							EDITOR.level.store("Changed Entity Height from '" + entity.size.y + "'  to '" + height + "'");
 
 							for (entity in allSelected) {
 								var diff = height - entity.size.y;
@@ -284,7 +286,7 @@ class EntitySelectionPanel extends SidePanel
 					new TintableObjectField(properties, tintables);
 				}
 
-				if (ent_layer.locked || allSelected[0].locked)
+				if (anyLocked)
 					properties.addClass("lockedEntityFields").find("input, textarea, select").prop("disabled", true);
 			}
 		}
@@ -318,7 +320,6 @@ class EntitySelectionPanel extends SidePanel
 							var nextValue = nextEntity.values[k];
 							if (value.template.matches(nextValue.template))
 							{
-								trace(value.template.getHashCode() + ", " + nextValue.template.getHashCode());
 								values.push(nextValue);
 								found = true;
 							}
@@ -337,7 +338,7 @@ class EntitySelectionPanel extends SidePanel
 						editor.display(this.values);
 					}
 				}
-				if (ent_layer.locked || allSelected[0].locked)
+				if (anyLocked)
 					values.addClass("lockedEntityFields").find("input, textarea, select").prop("disabled", true);
 			}
 		}

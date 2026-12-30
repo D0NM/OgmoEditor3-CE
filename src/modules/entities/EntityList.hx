@@ -28,14 +28,8 @@ class EntityList
 		//Enforce entity limits
 		if (entity.template.limit > 0)
 		{
-			for (i in 0...list.length)
-			{
-				if (list[i].template == entity.template)
-				{
-					removeAt(i);
-					break;
-				}
-			}
+			while (getAmount(entity.template) >= entity.template.limit)
+				remove(getFirst(entity.template));
 		}
 
 		list.push(entity);

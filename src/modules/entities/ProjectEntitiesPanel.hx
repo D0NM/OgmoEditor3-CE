@@ -7,6 +7,7 @@ import project.editor.ProjectEditorPanel;
 import util.ItemList;
 import util.Fields;
 import project.editor.ValueTemplateManager;
+import StringTools;
 
 class ProjectEntitiesPanel extends ProjectEditorPanel
 {
@@ -202,7 +203,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 			// searching
 			var matchingTemplates:Array<EntityTemplate> = [];
 			for (template in allTemplates)
-				if (search.length <= 0 || template.name.toLowerCase().indexOf(search.toLowerCase()) >= 0 || (tagName != untaggedName && tagName.indexOf(search) >= 0))
+				if (search.length <= 0 || template.name.toLowerCase().indexOf(search.toLowerCase()) >= 0 || (tagName != untaggedName && tagName.toLowerCase().indexOf(search.toLowerCase()) >= 0))
 					matchingTemplates.push(template);
 
 			if (matchingTemplates.length <= 0)
@@ -279,7 +280,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 
 						menu.addOption("Remove tag '" + tagName + "'", "no", function()
 						{
-							Popup.open("Remove '" + tagName + "'?", "no", "Permanently remove ALL Entities from <span class='monospace'>" + tagName + "</span>?", ["Remove", "Cancel"], function (btn)
+							Popup.open("Remove '" + tagName + "'?", "no", "Remove the <span class='monospace'>" + tagName + "</span> tag from ALL Entities in it?", ["Remove", "Cancel"], function (btn)
 							{
 								if (btn == 0)
 								{
@@ -311,7 +312,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 									}
 									OGMO.project.entities.refreshTagLists();
 									refreshList();
-									if (this.current.tags.indexOf(tagName) >= 0)
+									if (this.current != null && this.current.tags.indexOf(tagName) >= 0)
 										inspect(null, false);
 								}
 							});
@@ -382,7 +383,7 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 							{
 								OGMO.project.entities.remove(current.data);
 								refreshList();
-								if (current == current.data)
+								if (this.current == current.data)
 									inspect(null, false);
 							}
 						});
@@ -630,7 +631,13 @@ class ProjectEntitiesPanel extends ProjectEditorPanel
 		// tags
 		var tags = Fields.getField(entityTags).split(',');
 		entity.tags = [];
-		for (tag in tags) if (tag.length > 0) entity.tags.push(tag);
+		for (tag in tags)
+		{
+			tag = StringTools.trim(tag);
+			if (tag.length > 0 && entity.tags.indexOf(tag) == -1)
+				entity.tags.push(tag);
+		}
+		entityTags.val(entity.tags.join(","));
 
 		entity.size = Fields.getVector(entitySize);
 		entity.origin = Fields.getVector(entityOrigin);
